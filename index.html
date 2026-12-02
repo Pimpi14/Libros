@@ -7,145 +7,301 @@
     <script src="https://unpkg.com/html5-qrcode"></script>
     <style>
         body { font-family: sans-serif; padding: 20px; background: #f0f0f0; }
-        #reader { width: 100%; max-width: 400px; margin: 0 auto; }
-        .libro { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .portada { width: 50px; height: 75px; object-fit: cover; margin-right: 10px; }
-        .contenido { display: flex; align-items: center; }
-        input[type="number"] { width: 60px; margin-left: 10px; }
         
-        /* Estilos para el buscador */
-        .buscador-container { margin: 20px 0; text-align: center; }
+        .tabs { display: flex; justify-content: center; margin-bottom: 20px; }
+        .tab-btn { 
+            padding: 10px 20px; font-size: 16px; cursor: pointer; 
+            border: none; background: #ddd; margin: 0 5px; border-radius: 5px; font-weight: bold;
+        }
+        .tab-btn.active { background: #007bff; color: white; }
+
+        .seccion { display: none; }
+        .seccion.active { display: block; }
+
+        #reader { width: 100%; max-width: 400px; margin: 0 auto; }
+        #estado { text-align: center; font-weight: bold; color: #555; }
+
+        .buscador-container { margin: 20px 0; text-align: center; display: flex; justify-content: center; gap: 10px; }
         #buscador { 
-            width: 100%; 
-            max-width: 400px; 
-            padding: 10px; 
-            font-size: 16px; 
-            border: 1px solid #ccc; 
-            border-radius: 20px; 
-            outline: none;
+            width: 60%; max-width: 300px; padding: 10px; font-size: 16px; 
+            border: 1px solid #ccc; border-radius: 20px; outline: none;
         }
         #buscador:focus { border-color: #007bff; }
+        #btn-buscar { padding: 10px 20px; border-radius: 20px; border: none; background: #007bff; color: white; cursor: pointer; font-size: 16px; }
+
+        .libro { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; align-items: center; }
+        .portada { width: 50px; height: 75px; object-fit: cover; margin-right: 15px; border-radius: 4px; }
+        .info-libro { flex-grow: 1; }
+        .btn-accion {
+            background: none; border: none; font-size: 20px; cursor: pointer; padding: 10px;
+            background-color: #eee; border-radius: 50%; margin-left: 10px;
+        }
+        .btn-accion:hover { background-color: #ddd; }
+        .btn-borrar { color: red; }
+        .btn-anadir { color: green; }
+        
+        .loading { text-align: center; color: #007bff; font-weight: bold; }
+        .error-msg { text-align: center; color: red; font-weight: bold; margin: 10px 0; }
     </style>
 </head>
 <body>
-    <h1>📚 Mis Lecturas</h1>
+    <h1 style="text-align: center;">📚 Mis Lecturas</h1>
     
-    <!-- Contenedor del escáner -->
-    <div id="reader"></div>
-    <p id="estado">Apunta la cámara al código de barras del libro...</p>
-
-    <!-- Buscador -->
-    <div class="buscador-container">
-        <input type="text" id="buscador" placeholder="🔍 Buscar por título o autor..." oninput="renderizarLista()">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="cambiarPestana('mi-biblioteca')">📖 Mi Biblioteca</button>
+        <button class="tab-btn" onclick="cambiarPestana('buscar-internet')">🌐 Buscar en Internet</button>
     </div>
 
-    <!-- Lista de libros guardados -->
-    <div id="lista-libros"></div>
+    <div id="mi-biblioteca" class="seccion active">
+        <div class="buscador-container">
+            <input type="text" id="buscador-local" placeholder="🔍 Filtrar mis libros..." oninput="filtrarBiblioteca()">
+        </div>
+        <div id="lista-libros"></div>
+    </div>
+
+    <div id="buscar-internet" class="seccion">
+        <div class="buscador-container">
+            <input type="text" id="buscador-api" placeholder="Título, autor o ISBN..." onkeypress="if(event.key === 'Enter') buscarEnGoogleBooks()">
+            <button id="btn-buscar" onclick="buscarEnGoogleBooks()">Buscar</button>
+        </div>
+        <div id="resultados-api"></div>
+
+        <h3 style="text-align: center; margin-top: 40px;">O escanea el código de barras</h3>
+        <div id="reader"></div>
+        <p id="estado">Apunta la cámara al código de barras del libro...</p>
+    </div>
 
     <script>
-        const API_KEY = ''; 
+        // AQUÍ ESTÁ TU CLAVE INSERTADA
+        const API_KEY = 'AIzaSyBEsOJ17TtiS3VvnEsFYKhGVduUeqjBAwU'; 
+        
         let html5QrCode;
-        const librosGuardados = JSON.parse(localStorage.getItem('misLibros')) || [];
+        let librosGuardados = JSON.parse(localStorage.getItem('misLibros')) || [];
+
+        function cambiarPestana(idSeccion) {
+            document.querySelectorAll('.seccion').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(idSeccion).classList.add('active');
+            event.target.classList.add('active');
+
+            if(idSeccion === 'buscar-internet') {
+                iniciarEscaner();
+            } else {
+                if(html5QrCode && html5QrCode.isScanning) {
+                    html5QrCode.stop();
+                }
+            }
+        }
 
         function iniciarEscaner() {
+            if (html5QrCode && html5QrCode.isScanning) return;
+            
             html5QrCode = new Html5Qrcode("reader");
             html5QrCode.start(
                 { facingMode: "environment" }, 
                 { fps: 10, qrbox: { width: 250, height: 150 } },
                 (textoDecodificado) => {
                     html5QrCode.stop();
-                    document.getElementById('estado').innerText = "Buscando libro...";
-                    buscarLibro(textoDecodificado);
+                    document.getElementById('estado').innerText = "Buscando por ISBN...";
+                    buscarPorISBN(textoDecodificado);
                 }
             ).catch(err => {
-                document.getElementById('estado').innerText = "Error al acceder a la cámara: " + err;
+                document.getElementById('estado').innerText = "Error de cámara: " + err;
             });
         }
 
-        async function buscarLibro(isbn) {
+        async function buscarPorISBN(isbn) {
+            const contenedor = document.getElementById('resultados-api');
+            contenedor.innerHTML = '<p class="loading">Buscando ISBN...</p>';
+            document.getElementById('estado').innerText = "";
+            
             try {
-                let url = `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`;
-                if (API_KEY) url += `&key=${API_KEY}`;
+                const url = `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}&key=${API_KEY}`;
+                const res = await fetch(url);
                 
-                const respuesta = await fetch(url);
-                const datos = await respuesta.json();
-
+                if (!res.ok) {
+                    throw new Error(`Error HTTP: ${res.status}`);
+                }
+                
+                const datos = await res.json();
+                
                 if (datos.totalItems === 0) {
-                    document.getElementById('estado').innerText = "Libro no encontrado en la base de datos.";
+                    contenedor.innerHTML = '<p style="text-align:center; color:orange;">ISBN no encontrado en Google Books.</p>';
+                    setTimeout(() => { document.getElementById('estado').innerText = "Apunta la cámara al código..."; iniciarEscaner(); }, 2000);
                     return;
                 }
-
-                const info = datos.items[0].volumeInfo;
-                mostrarFormularioPuntuacion(info);
-            } catch (error) {
-                document.getElementById('estado').innerText = "Error de conexión.";
+                mostrarResultados([datos.items[0]], 'resultados-api', true);
+                document.getElementById('estado').innerText = "¡Encontrado! Pulsa ➕ para añadirlo.";
+            } catch (e) {
+                console.error(e);
+                contenedor.innerHTML = `<p class="error-msg">Error al buscar el ISBN: ${e.message}</p>`;
+                setTimeout(() => { document.getElementById('estado').innerText = "Apunta la cámara al código..."; iniciarEscaner(); }, 3000);
             }
         }
 
-        function mostrarFormularioPuntuacion(info) {
-            const titulo = info.title || "Sin título";
-            const autor = info.authors ? info.authors.join(', ') : "Autor desconocido";
-            const portada = info.imageLinks ? info.imageLinks.thumbnail : '';
-
-            const nota = prompt(`Libro encontrado: "${titulo}"\n¿Qué puntuación le das del 0 al 10?`);
-
-            if (nota !== null && nota >= 0 && nota <= 10) {
-                const nuevoLibro = {
-                    isbn: info.industryIdentifiers ? info.industryIdentifiers[0].identifier : 'N/A',
-                    titulo: titulo,
-                    autor: autor,
-                    portada: portada,
-                    nota: parseFloat(nota)
-                };
-                librosGuardados.push(nuevoLibro);
-                localStorage.setItem('misLibros', JSON.stringify(librosGuardados));
-                renderizarLista();
-                document.getElementById('estado').innerText = "¡Libro guardado! Escanea otro o recarga.";
-            } else {
-                document.getElementById('estado').innerText = "Puntuación cancelada o inválida. Intenta de nuevo.";
-                iniciarEscaner(); 
-            }
-        }
-
-        // Buscador inteligente (ignora tildes y mayúsculas)
-        function renderizarLista() {
-            const contenedor = document.getElementById('lista-libros');
-            contenedor.innerHTML = '';
+        async function buscarEnGoogleBooks() {
+            const query = document.getElementById('buscador-api').value.trim();
+            const contenedor = document.getElementById('resultados-api');
             
-            let textoBusqueda = document.getElementById('buscador').value.toLowerCase();
-            textoBusqueda = textoBusqueda.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-
-            const librosFiltrados = librosGuardados.filter(libro => {
-                let tituloLimpio = libro.titulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-                let autorLimpio = libro.autor.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-                
-                return tituloLimpio.includes(textoBusqueda) || autorLimpio.includes(textoBusqueda);
-            });
-
-            if (librosFiltrados.length === 0) {
-                contenedor.innerHTML = '<p style="text-align:center; color:gray;">No se encontraron libros.</p>';
+            if (!query) {
+                alert("Escribe un título o autor para buscar.");
                 return;
             }
 
-            librosFiltrados.forEach(libro => {
+            contenedor.innerHTML = '<p class="loading">Buscando en internet...</p>';
+            document.getElementById('estado').innerText = "";
+
+            try {
+                // Añadimos la clave a la URL
+                const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=10&key=${API_KEY}`;
+                
+                const res = await fetch(url);
+                
+                if (!res.ok) {
+                    throw new Error(`Error HTTP: ${res.status}`);
+                }
+                
+                const datos = await res.json();
+
+                if (datos.totalItems === 0) {
+                    contenedor.innerHTML = '<p style="text-align:center; color:orange;">No se encontraron resultados en internet.</p>';
+                    return;
+                }
+
+                mostrarResultados(datos.items, 'resultados-api', true);
+                
+            } catch (e) {
+                console.error(e);
+                contenedor.innerHTML = `<p class="error-msg">Error al conectar: ${e.message}. Revisa tu conexión.</p>`;
+            }
+        }
+
+        function mostrarResultados(items, contenedorId, esBusquedaExterna = false) {
+            const contenedor = document.getElementById(contenedorId);
+            contenedor.innerHTML = '';
+
+            items.forEach(item => {
+                const info = item.volumeInfo;
+                const titulo = info.title || "Sin título";
+                const autor = info.authors ? info.authors.join(', ') : "Desconocido";
+                const portada = info.imageLinks ? info.imageLinks.thumbnail : 'https://via.placeholder.com/50x75?text=Libro';
+                const yaLoTengo = librosGuardados.some(l => l.titulo === titulo && l.autor === autor);
+
                 const div = document.createElement('div');
                 div.className = 'libro';
+                
+                let botonHTML = '';
+                if (esBusquedaExterna) {
+                    if (yaLoTengo) {
+                        botonHTML = `<span style="color:green; font-size:14px; margin-left:10px;">✅ En tu lista</span>`;
+                    } else {
+                        const datosLibro = encodeURIComponent(JSON.stringify({ titulo, autor, portada }));
+                        botonHTML = `<button class="btn-accion btn-anadir" onclick="pedirNotaYGuardar('${datosLibro}')" title="Añadir a mi biblioteca">➕</button>`;
+                    }
+                } else {
+                    botonHTML = `<button class="btn-accion btn-borrar" onclick="borrarLibro(${item.id})" title="Eliminar">🗑️</button>`;
+                }
+
                 div.innerHTML = `
-                    <div class="contenido">
-                        <img src="${libro.portada}" class="portada" alt="Portada">
-                        <div>
-                            <strong>${libro.titulo}</strong><br>
-                            <small>${libro.autor}</small><br>
-                            <span>Nota: ${libro.nota}/10</span>
-                        </div>
+                    <img src="${portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/50x75?text=Error'">
+                    <div class="info-libro">
+                        <strong>${titulo}</strong><br>
+                        <small>${autor}</small>
                     </div>
+                    ${botonHTML}
                 `;
                 contenedor.appendChild(div);
             });
         }
 
-        renderizarLista();
-        iniciarEscaner();
+        function pedirNotaYGuardar(datosCodificados) {
+            const libro = JSON.parse(decodeURIComponent(datosCodificados));
+            const nota = prompt(`Vas a añadir: "${libro.titulo}"\n¿Qué puntuación le das del 0 al 10?`);
+            
+            if (nota !== null && nota >= 0 && nota <= 10) {
+                const nuevoLibro = {
+                    id: Date.now(),
+                    titulo: libro.titulo,
+                    autor: libro.autor,
+                    portada: libro.portada,
+                    nota: parseFloat(nota)
+                };
+                librosGuardados.push(nuevoLibro);
+                localStorage.setItem('misLibros', JSON.stringify(librosGuardados));
+                alert(`¡"${libro.titulo}" añadido a tu biblioteca!`);
+                buscarEnGoogleBooks(); 
+                renderizarBiblioteca();
+            }
+        }
+
+        function renderizarBiblioteca() {
+            const contenedor = document.getElementById('lista-libros');
+            contenedor.innerHTML = '';
+            
+            if (librosGuardados.length === 0) {
+                contenedor.innerHTML = '<p style="text-align:center; color:gray;">Tu biblioteca está vacía. Escanea o busca un libro.</p>';
+                return;
+            }
+
+            librosGuardados.forEach(libro => {
+                const div = document.createElement('div');
+                div.className = 'libro';
+                div.innerHTML = `
+                    <img src="${libro.portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/50x75?text=Error'">
+                    <div class="info-libro">
+                        <strong>${libro.titulo}</strong><br>
+                        <small>${libro.autor}</small><br>
+                        <span>Nota: ${libro.nota}/10</span>
+                    </div>
+                    <button class="btn-accion btn-borrar" onclick="borrarLibro(${libro.id})" title="Eliminar libro">🗑️</button>
+                `;
+                contenedor.appendChild(div);
+            });
+        }
+
+        function filtrarBiblioteca() {
+            const texto = document.getElementById('buscador-local').value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const contenedor = document.getElementById('lista-libros');
+            contenedor.innerHTML = '';
+
+            const filtrados = librosGuardados.filter(l => {
+                let t = l.titulo ? l.titulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "";
+                let a = l.autor ? l.autor.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "";
+                return t.includes(texto) || a.includes(texto);
+            });
+
+            if (filtrados.length === 0) {
+                contenedor.innerHTML = '<p style="text-align:center; color:gray;">No tienes ese libro en tu biblioteca.</p>';
+                return;
+            }
+
+            filtrados.forEach(libro => {
+                const div = document.createElement('div');
+                div.className = 'libro';
+                div.innerHTML = `
+                    <img src="${libro.portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/50x75?text=Error'">
+                    <div class="info-libro">
+                        <strong>${libro.titulo}</strong><br>
+                        <small>${libro.autor}</small><br>
+                        <span>Nota: ${libro.nota}/10</span>
+                    </div>
+                    <button class="btn-accion btn-borrar" onclick="borrarLibro(${libro.id})" title="Eliminar libro">🗑️</button>
+                `;
+                contenedor.appendChild(div);
+            });
+        }
+
+        function borrarLibro(id) {
+            if (confirm("¿Seguro que quieres borrar este libro de tu biblioteca?")) {
+                librosGuardados = librosGuardados.filter(libro => libro.id !== id);
+                localStorage.setItem('misLibros', JSON.stringify(librosGuardados));
+                renderizarBiblioteca();
+                filtrarBiblioteca();
+            }
+        }
+
+        renderizarBiblioteca();
     </script>
 </body>
 </html>
