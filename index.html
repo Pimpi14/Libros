@@ -42,6 +42,9 @@
         
         .loading { text-align: center; color: #007bff; font-weight: bold; }
         .error-msg { text-align: center; color: red; font-weight: bold; margin: 10px 0; }
+        
+        /* Estilo para la fecha */
+        .fecha { font-size: 12px; color: #777; display: block; margin-top: 5px; }
     </style>
 </head>
 <body>
@@ -72,7 +75,7 @@
     </div>
 
     <script>
-        // AQUÍ ESTÁ TU CLAVE INSERTADA
+        // Asegúrate de que esta es tu clave válida
         const API_KEY = 'AIzaSyBEsOJ17TtiS3VvnEsFYKhGVduUeqjBAwU'; 
         
         let html5QrCode;
@@ -117,7 +120,7 @@
             document.getElementById('estado').innerText = "";
             
             try {
-                const url = `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}&key=${API_KEY}`;
+                const url = `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}&key=${API_KEY}&country=ES`;
                 const res = await fetch(url);
                 
                 if (!res.ok) {
@@ -153,8 +156,7 @@
             document.getElementById('estado').innerText = "";
 
             try {
-                // Añadimos la clave a la URL
-                const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=10&key=${API_KEY}`;
+                const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=10&key=${API_KEY}&country=ES`;
                 
                 const res = await fetch(url);
                 
@@ -220,12 +222,16 @@
             const nota = prompt(`Vas a añadir: "${libro.titulo}"\n¿Qué puntuación le das del 0 al 10?`);
             
             if (nota !== null && nota >= 0 && nota <= 10) {
+                // Obtener fecha actual formateada
+                const fechaActual = new Date().toLocaleDateString('es-ES');
+                
                 const nuevoLibro = {
                     id: Date.now(),
                     titulo: libro.titulo,
                     autor: libro.autor,
                     portada: libro.portada,
-                    nota: parseFloat(nota)
+                    nota: parseFloat(nota),
+                    fecha: fechaActual // Guardamos la fecha
                 };
                 librosGuardados.push(nuevoLibro);
                 localStorage.setItem('misLibros', JSON.stringify(librosGuardados));
@@ -247,12 +253,16 @@
             librosGuardados.forEach(libro => {
                 const div = document.createElement('div');
                 div.className = 'libro';
+                // Si el libro es antiguo y no tiene fecha, mostramos un texto por defecto
+                const fechaMostrar = libro.fecha ? `Añadido el: ${libro.fecha}` : 'Fecha desconocida';
+                
                 div.innerHTML = `
                     <img src="${libro.portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/50x75?text=Error'">
                     <div class="info-libro">
                         <strong>${libro.titulo}</strong><br>
                         <small>${libro.autor}</small><br>
                         <span>Nota: ${libro.nota}/10</span>
+                        <span class="fecha">📅 ${fechaMostrar}</span>
                     </div>
                     <button class="btn-accion btn-borrar" onclick="borrarLibro(${libro.id})" title="Eliminar libro">🗑️</button>
                 `;
@@ -279,12 +289,15 @@
             filtrados.forEach(libro => {
                 const div = document.createElement('div');
                 div.className = 'libro';
+                const fechaMostrar = libro.fecha ? `Añadido el: ${libro.fecha}` : 'Fecha desconocida';
+
                 div.innerHTML = `
                     <img src="${libro.portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/50x75?text=Error'">
                     <div class="info-libro">
                         <strong>${libro.titulo}</strong><br>
                         <small>${libro.autor}</small><br>
                         <span>Nota: ${libro.nota}/10</span>
+                        <span class="fecha">📅 ${fechaMostrar}</span>
                     </div>
                     <button class="btn-accion btn-borrar" onclick="borrarLibro(${libro.id})" title="Eliminar libro">🗑️</button>
                 `;
