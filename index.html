@@ -29,7 +29,9 @@
         #buscador:focus { border-color: #007bff; }
         #btn-buscar { padding: 10px 20px; border-radius: 20px; border: none; background: #007bff; color: white; cursor: pointer; font-size: 16px; }
 
-        .libro { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; align-items: center; }
+        /* Estilos de las tarjetas de libros */
+        .libro { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; align-items: center; cursor: pointer; transition: transform 0.2s; }
+        .libro:hover { transform: scale(1.02); }
         .portada { width: 50px; height: 75px; object-fit: cover; margin-right: 15px; border-radius: 4px; }
         .info-libro { flex-grow: 1; }
         .btn-accion {
@@ -42,9 +44,29 @@
         
         .loading { text-align: center; color: #007bff; font-weight: bold; }
         .error-msg { text-align: center; color: red; font-weight: bold; margin: 10px 0; }
-        
-        /* Estilo para la fecha */
         .fecha { font-size: 12px; color: #777; display: block; margin-top: 5px; }
+
+        /* ESTILOS DEL MODAL (Ventana emergente) */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: white; padding: 25px; border-radius: 12px; width: 90%; max-width: 500px;
+            max-height: 85vh; overflow-y: auto; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .cerrar-modal {
+            position: absolute; top: 15px; right: 15px; font-size: 24px; cursor: pointer; 
+            background: none; border: none; color: #888;
+        }
+        .cerrar-modal:hover { color: #000; }
+        
+        .modal-header { display: flex; gap: 20px; margin-bottom: 20px; }
+        .modal-portada { width: 120px; height: 180px; object-fit: cover; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .modal-info h2 { margin: 0 0 10px 0; font-size: 20px; }
+        .modal-info p { margin: 5px 0; color: #555; }
+        .modal-descripcion { line-height: 1.5; font-size: 14px; color: #333; text-align: justify; }
+        .modal-nota { font-size: 18px; font-weight: bold; color: #007bff; margin-top: 15px; display: inline-block; background: #e6f2ff; padding: 5px 10px; border-radius: 5px; }
     </style>
 </head>
 <body>
@@ -74,8 +96,25 @@
         <p id="estado">Apunta la cámara al código de barras del libro...</p>
     </div>
 
+    <!-- VENTANA EMERGENTE (MODAL) -->
+    <div id="modal-libro" class="modal-overlay" onclick="cerrarModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <button class="cerrar-modal" onclick="document.getElementById('modal-libro').style.display='none'">×</button>
+            <div class="modal-header">
+                <img id="modal-portada" class="modal-portada" src="" alt="Portada">
+                <div class="modal-info">
+                    <h2 id="modal-titulo"></h2>
+                    <p><strong>Autor:</strong> <span id="modal-autor"></span></p>
+                    <p><strong>Añadido:</strong> <span id="modal-fecha"></span></p>
+                    <span id="modal-nota" class="modal-nota"></span>
+                </div>
+            </div>
+            <h3>Sinopsis</h3>
+            <p id="modal-descripcion" class="modal-descripcion"></p>
+        </div>
+    </div>
+
     <script>
-        // Asegúrate de que esta es tu clave válida
         const API_KEY = 'AIzaSyBEsOJ17TtiS3VvnEsFYKhGVduUeqjBAwU'; 
         
         let html5QrCode;
@@ -123,10 +162,7 @@
                 const url = `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}&key=${API_KEY}&country=ES`;
                 const res = await fetch(url);
                 
-                if (!res.ok) {
-                    throw new Error(`Error HTTP: ${res.status}`);
-                }
-                
+                if (!res.ok) throw new Error(`Error HTTP: ${res.status}`);
                 const datos = await res.json();
                 
                 if (datos.totalItems === 0) {
@@ -157,22 +193,16 @@
 
             try {
                 const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=10&key=${API_KEY}&country=ES`;
-                
                 const res = await fetch(url);
                 
-                if (!res.ok) {
-                    throw new Error(`Error HTTP: ${res.status}`);
-                }
-                
+                if (!res.ok) throw new Error(`Error HTTP: ${res.status}`);
                 const datos = await res.json();
 
                 if (datos.totalItems === 0) {
                     contenedor.innerHTML = '<p style="text-align:center; color:orange;">No se encontraron resultados en internet.</p>';
                     return;
                 }
-
                 mostrarResultados(datos.items, 'resultados-api', true);
-                
             } catch (e) {
                 console.error(e);
                 contenedor.innerHTML = `<p class="error-msg">Error al conectar: ${e.message}. Revisa tu conexión.</p>`;
@@ -188,6 +218,8 @@
                 const titulo = info.title || "Sin título";
                 const autor = info.authors ? info.authors.join(', ') : "Desconocido";
                 const portada = info.imageLinks ? info.imageLinks.thumbnail : 'https://via.placeholder.com/50x75?text=Libro';
+                const descripcion = info.description || "No hay sinopsis disponible para este libro.";
+                
                 const yaLoTengo = librosGuardados.some(l => l.titulo === titulo && l.autor === autor);
 
                 const div = document.createElement('div');
@@ -198,13 +230,12 @@
                     if (yaLoTengo) {
                         botonHTML = `<span style="color:green; font-size:14px; margin-left:10px;">✅ En tu lista</span>`;
                     } else {
-                        const datosLibro = encodeURIComponent(JSON.stringify({ titulo, autor, portada }));
-                        botonHTML = `<button class="btn-accion btn-anadir" onclick="pedirNotaYGuardar('${datosLibro}')" title="Añadir a mi biblioteca">➕</button>`;
+                        // Pasamos también la descripción
+                        const datosLibro = encodeURIComponent(JSON.stringify({ titulo, autor, portada, descripcion }));
+                        botonHTML = `<button class="btn-accion btn-anadir" onclick="pedirNotaYGuardar(event, '${datosLibro}')" title="Añadir a mi biblioteca">➕</button>`;
                     }
-                } else {
-                    botonHTML = `<button class="btn-accion btn-borrar" onclick="borrarLibro(${item.id})" title="Eliminar">🗑️</button>`;
                 }
-
+                
                 div.innerHTML = `
                     <img src="${portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/50x75?text=Error'">
                     <div class="info-libro">
@@ -217,12 +248,12 @@
             });
         }
 
-        function pedirNotaYGuardar(datosCodificados) {
+        function pedirNotaYGuardar(event, datosCodificados) {
+            event.stopPropagation(); // Evita que se abra el modal al darle al botón +
             const libro = JSON.parse(decodeURIComponent(datosCodificados));
             const nota = prompt(`Vas a añadir: "${libro.titulo}"\n¿Qué puntuación le das del 0 al 10?`);
             
             if (nota !== null && nota >= 0 && nota <= 10) {
-                // Obtener fecha actual formateada
                 const fechaActual = new Date().toLocaleDateString('es-ES');
                 
                 const nuevoLibro = {
@@ -230,8 +261,9 @@
                     titulo: libro.titulo,
                     autor: libro.autor,
                     portada: libro.portada,
+                    descripcion: libro.descripcion, // Guardamos la descripción
                     nota: parseFloat(nota),
-                    fecha: fechaActual // Guardamos la fecha
+                    fecha: fechaActual
                 };
                 librosGuardados.push(nuevoLibro);
                 localStorage.setItem('misLibros', JSON.stringify(librosGuardados));
@@ -253,9 +285,11 @@
             librosGuardados.forEach(libro => {
                 const div = document.createElement('div');
                 div.className = 'libro';
-                // Si el libro es antiguo y no tiene fecha, mostramos un texto por defecto
                 const fechaMostrar = libro.fecha ? `Añadido el: ${libro.fecha}` : 'Fecha desconocida';
                 
+                // Al hacer clic en el div (tarjeta), se abre el modal con los datos del libro
+                div.onclick = () => abrirModal(libro);
+
                 div.innerHTML = `
                     <img src="${libro.portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/50x75?text=Error'">
                     <div class="info-libro">
@@ -264,7 +298,7 @@
                         <span>Nota: ${libro.nota}/10</span>
                         <span class="fecha">📅 ${fechaMostrar}</span>
                     </div>
-                    <button class="btn-accion btn-borrar" onclick="borrarLibro(${libro.id})" title="Eliminar libro">🗑️</button>
+                    <button class="btn-accion btn-borrar" onclick="event.stopPropagation(); borrarLibro(${libro.id})" title="Eliminar libro">🗑️</button>
                 `;
                 contenedor.appendChild(div);
             });
@@ -290,6 +324,8 @@
                 const div = document.createElement('div');
                 div.className = 'libro';
                 const fechaMostrar = libro.fecha ? `Añadido el: ${libro.fecha}` : 'Fecha desconocida';
+                
+                div.onclick = () => abrirModal(libro);
 
                 div.innerHTML = `
                     <img src="${libro.portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/50x75?text=Error'">
@@ -299,7 +335,7 @@
                         <span>Nota: ${libro.nota}/10</span>
                         <span class="fecha">📅 ${fechaMostrar}</span>
                     </div>
-                    <button class="btn-accion btn-borrar" onclick="borrarLibro(${libro.id})" title="Eliminar libro">🗑️</button>
+                    <button class="btn-accion btn-borrar" onclick="event.stopPropagation(); borrarLibro(${libro.id})" title="Eliminar libro">🗑️</button>
                 `;
                 contenedor.appendChild(div);
             });
@@ -311,6 +347,31 @@
                 localStorage.setItem('misLibros', JSON.stringify(librosGuardados));
                 renderizarBiblioteca();
                 filtrarBiblioteca();
+            }
+        }
+
+        // --- LÓGICA DEL MODAL ---
+        function abrirModal(libro) {
+            document.getElementById('modal-portada').src = libro.portada || 'https://via.placeholder.com/120x180?text=Sin+Portada';
+            document.getElementById('modal-titulo').innerText = libro.titulo;
+            document.getElementById('modal-autor').innerText = libro.autor;
+            document.getElementById('modal-fecha').innerText = libro.fecha || 'Desconocida';
+            document.getElementById('modal-nota').innerText = `Tu nota: ${libro.nota}/10`;
+            
+            // Si el libro es antiguo y no tiene descripción guardada
+            let desc = libro.descripcion;
+            if (!desc || desc === "No hay sinopsis disponible para este libro.") {
+                desc = "No hay sinopsis disponible para este libro (o fue añadido antes de esta actualización).";
+            }
+            document.getElementById('modal-descripcion').innerText = desc;
+
+            document.getElementById('modal-libro').style.display = 'flex';
+        }
+
+        function cerrarModal(event) {
+            // Solo cierra si se hace clic en el fondo oscuro (overlay)
+            if (event.target.id === 'modal-libro') {
+                document.getElementById('modal-libro').style.display = 'none';
             }
         }
 
