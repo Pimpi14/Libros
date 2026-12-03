@@ -18,7 +18,7 @@
         .user-btn {
             padding: 20px 40px; margin: 10px; font-size: 24px; border-radius: 10px;
             border: 2px solid #007bff; background: white; color: #007bff; cursor: pointer;
-            width: 250px; font-weight: bold; transition: all 0.2s;
+            width: 250px; font-weight: bold; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 15px;
         }
         .user-btn:hover { background: #007bff; color: white; transform: scale(1.05); }
 
@@ -73,9 +73,9 @@
     <!-- Pantalla de selección de usuario -->
     <div id="pantalla-usuarios">
         <h1>¿Quién está leyendo?</h1>
-        <button class="user-btn" onclick="seleccionarUsuario('Manuel')">👨 Manuel</button>
-        <button class="user-btn" onclick="seleccionarUsuario('Manuela')">👩 Manuela</button>
-        <button class="user-btn" onclick="seleccionarUsuario('Patricia')">👩 Patricia</button>
+        <button class="user-btn" onclick="seleccionarUsuario('Manuel', '🐾')">Manuel <span style="font-size: 32px;">🐾</span></button>
+        <button class="user-btn" onclick="seleccionarUsuario('Manuela', '🐱')">Manuela <span style="font-size: 32px;">🐱</span></button>
+        <button class="user-btn" onclick="seleccionarUsuario('Patricia', '🐈')">Patricia <span style="font-size: 32px;">🐈</span></button>
     </div>
 
     <!-- Aplicación principal (oculta hasta seleccionar usuario) -->
@@ -149,7 +149,6 @@
         const db = getFirestore(app);
         const librosRef = collection(db, "libros");
 
-        // Las funciones de la nube se mantienen igual
         window.guardarLibroEnNube = async (nuevoLibro) => {
             try {
                 await addDoc(librosRef, nuevoLibro);
@@ -193,37 +192,38 @@
         let html5QrCode;
         let librosGuardados = [];
         let usuarioActual = null;
+        let emojiActual = '';
 
-        // --- LÓGICA DE USUARIOS ---
-        window.seleccionarUsuario = (nombre) => {
+        window.seleccionarUsuario = (nombre, emoji) => {
             usuarioActual = nombre;
-            localStorage.setItem('usuarioBiblioteca', nombre); // Guarda quién es para no preguntar cada vez que recarga
+            emojiActual = emoji;
+            localStorage.setItem('usuarioBiblioteca', nombre);
+            localStorage.setItem('emojiBiblioteca', emoji);
             document.getElementById('pantalla-usuarios').style.display = 'none';
             document.getElementById('app-principal').style.display = 'block';
-            document.getElementById('nombre-usuario-actual').innerText = `👤 Espacio de ${usuarioActual}`;
-            iniciarApp(); // Carga los libros de este usuario
+            document.getElementById('nombre-usuario-actual').innerHTML = `${emoji} Espacio de ${usuarioActual}`;
+            iniciarApp();
         };
 
         window.cerrarSesion = () => {
             usuarioActual = null;
+            emojiActual = '';
             localStorage.removeItem('usuarioBiblioteca');
+            localStorage.removeItem('emojiBiblioteca');
             document.getElementById('app-principal').style.display = 'none';
             document.getElementById('pantalla-usuarios').style.display = 'flex';
-            // Vaciar la lista visual para que no se queden los del usuario anterior
             document.getElementById('lista-libros').innerHTML = '';
         };
 
-        // Al cargar la página, comprobar si ya había un usuario guardado
         const usuarioGuardado = localStorage.getItem('usuarioBiblioteca');
-        if (usuarioGuardado) {
-            seleccionarUsuario(usuarioGuardado);
+        const emojiGuardado = localStorage.getItem('emojiBiblioteca');
+        if (usuarioGuardado && emojiGuardado) {
+            seleccionarUsuario(usuarioGuardado, emojiGuardado);
         }
 
-        // --- LÓGICA DE LA BIBLIOTECA ---
         async function iniciarApp() {
             if(window.cargarLibrosDeNube && usuarioActual) {
                 const todosLosLibros = await window.cargarLibrosDeNube();
-                // FILTRO CLAVE: Solo guardamos en memoria los libros que pertenecen al usuario actual
                 librosGuardados = todosLosLibros.filter(libro => libro.usuario === usuarioActual);
                 renderizarBiblioteca();
             } else {
@@ -323,7 +323,6 @@
                 const portada = info.imageLinks ? info.imageLinks.thumbnail : 'https://via.placeholder.com/50x75?text=Libro';
                 const descripcion = info.description || "No hay sinopsis disponible para este libro.";
                 
-                // Comprobar si ESTE usuario ya tiene el libro
                 const yaLoTengo = librosGuardados.some(l => l.titulo === titulo && l.autor === autor);
 
                 const div = document.createElement('div');
@@ -357,7 +356,7 @@
             
             if (nota !== null && nota >= 0 && nota <= 10) {
                 const nuevoLibro = {
-                    usuario: usuarioActual, // AQUÍ GUARDAMOS EL DUEÑO DEL LIBRO
+                    usuario: usuarioActual,
                     titulo: libro.titulo,
                     autor: libro.autor,
                     portada: libro.portada,
