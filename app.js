@@ -126,7 +126,7 @@ async function buscarPorISBN(isbn) {
     }
 }
 
-// --- BÚSQUEDA EN INTERNET ---
+// --- BÚSQUEDA EN INTERNET (40 RESULTADOS) ---
 window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
     const query = busquedaAuto ? busquedaAuto : document.getElementById('buscador-api').value.trim();
     const contenedor = document.getElementById('resultados-api');
@@ -139,16 +139,20 @@ window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
     document.getElementById('estado').innerText = "";
 
     try {
-        const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=10&key=${API_KEY}&country=ES`;
+        // Pedimos directamente 40 resultados
+        const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=40&key=${API_KEY}&country=ES`;
         const res = await fetch(url);
+        
         if (!res.ok) throw new Error(`Error HTTP: ${res.status}`);
         const datos = await res.json();
 
-        if (datos.totalItems === 0) {
+        if (!datos.items || datos.items.length === 0) {
             contenedor.innerHTML = '<p class="error-msg">No se encontraron resultados en internet.</p>';
             return;
         }
+        
         mostrarResultados(datos.items, 'resultados-api', true);
+        
     } catch (e) {
         console.error(e);
         contenedor.innerHTML = `<p class="error-msg">Error al conectar: ${e.message}. Revisa tu conexión.</p>`;
@@ -337,7 +341,7 @@ window.abrirModalBiblioteca = (libro) => {
     document.getElementById('modal-descripcion').innerText = desc;
 
     document.getElementById('btn-anadir-desde-modal').style.display = 'none';
-    document.getElementById('btn-buscar-biblioteca').style.display = 'none'; // Ocultar botón biblioteca
+    document.getElementById('btn-buscar-biblioteca').style.display = 'none'; 
     document.getElementById('modal-libro').style.display = 'flex';
 };
 
@@ -355,13 +359,11 @@ window.abrirModalBusqueda = (titulo, autor, portada, descripcion) => {
     const btnBiblioteca = document.getElementById('btn-buscar-biblioteca');
     const tituloCodificado = encodeURIComponent(titulo);
     
-    // Filtro para la Biblioteca José Luis Sampedro (Chamberí)
     const codigoSucursal = 'BPM/BP05'; 
     const urlBiblioteca = `https://gestiona3.madrid.org/biblio_publicas/cgi-bin/abnetopac?SUBC=${codigoSucursal}&ACC=DOSEARCH&xsqf02=${tituloCodificado}`;
     
     btnBiblioteca.href = urlBiblioteca;
     btnBiblioteca.style.display = 'block'; 
-    // ------------------------------------------
 
     document.getElementById('btn-anadir-desde-modal').style.display = 'block';
     
