@@ -126,7 +126,7 @@ async function buscarPorISBN(isbn) {
     }
 }
 
-// --- BÚSQUEDA EN INTERNET (40 RESULTADOS) ---
+// --- BÚSQUEDA EN INTERNET (CON 2 PETICIONES PARA LLEGAR A 40) ---
 window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
     const query = busquedaAuto ? busquedaAuto : document.getElementById('buscador-api').value.trim();
     const contenedor = document.getElementById('resultados-api');
@@ -139,19 +139,33 @@ window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
     document.getElementById('estado').innerText = "";
 
     try {
-        // Pedimos directamente 40 resultados
-        const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=40&key=${API_KEY}&country=ES`;
-        const res = await fetch(url);
+        let todosLosItems = [];
         
-        if (!res.ok) throw new Error(`Error HTTP: ${res.status}`);
-        const datos = await res.json();
+        // Petición 1: Del resultado 0 al 19
+        const url1 = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20&startIndex=0&key=${API_KEY}&country=ES`;
+        const res1 = await fetch(url1);
+        if (res1.ok) {
+            const datos1 = await res1.json();
+            if (datos1.items) todosLosItems = todosLosItems.concat(datos1.items);
+        }
 
-        if (!datos.items || datos.items.length === 0) {
+        // Petición 2: Del resultado 20 al 39
+        // Solo la hacemos si la primera petición devolvió resultados
+        if (todosLosItems.length > 0) {
+            const url2 = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20&startIndex=20&key=${API_KEY}&country=ES`;
+            const res2 = await fetch(url2);
+            if (res2.ok) {
+                const datos2 = await res2.json();
+                if (datos2.items) todosLosItems = todosLosItems.concat(datos2.items);
+            }
+        }
+
+        if (todosLosItems.length === 0) {
             contenedor.innerHTML = '<p class="error-msg">No se encontraron resultados en internet.</p>';
             return;
         }
         
-        mostrarResultados(datos.items, 'resultados-api', true);
+        mostrarResultados(todosLosItems, 'resultados-api', true);
         
     } catch (e) {
         console.error(e);
