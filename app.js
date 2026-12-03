@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBhaBXR7pcnFLjBhDCLo7l-UJBgpLpuq2c",
@@ -18,9 +18,11 @@ const API_KEY = 'AIzaSyBEsOJ17TtiS3VvnEsFYKhGVduUeqjBAwU';
 
 let html5QrCode;
 let librosGuardados = [];
+let pendientesGuardados = [];
 let usuarioActual = null;
 let emojiActual = '';
 let libroSeleccionadoParaAnadir = null;
+let libroPendienteSeleccionado = null; // Para guardar el libro que queremos pasar a leído
 
 // --- FUNCIONES DE LOS BUSCADORES ---
 window.toggleBotonLimpiar = (inputId, btnId) => {
@@ -38,10 +40,8 @@ window.limpiarBuscador = (inputId, btnId) => {
     input.value = '';
     input.focus();
     document.getElementById(btnId).style.display = 'none';
-    // Si estamos en la biblioteca local, refrescamos la lista al borrar
-    if (inputId === 'buscador-local') {
-        filtrarBiblioteca();
-    }
+    if (inputId === 'buscador-local') { filtrarBiblioteca(); }
+    if (inputId === 'buscador-pendientes') { filtrarPendientes(); }
 };
 
 // --- FUNCIONES DE FIREBASE ---
@@ -61,6 +61,16 @@ async function cargarLibrosDeNube() {
 
 async function borrarLibroDeNube(id) {
     try { await deleteDoc(doc(db, "libros", id)); return true; } 
+    catch (e) { console.error(e); return false; }
+}
+
+// Nueva función para actualizar la nota (pasar de pendiente a leído)
+async function actualizarLibroEnNube(id, datos) {
+    try { 
+        const libroRef = doc(db, "libros", id);
+        await updateDoc(libroRef, datos); 
+        return true; 
+    } 
     catch (e) { console.error(e); return false; }
 }
 
@@ -84,6 +94,7 @@ window.cerrarSesion = () => {
     document.getElementById('app-principal').style.display = 'none';
     document.getElementById('pantalla-usuarios').style.display = 'flex';
     document.getElementById('lista-libros').innerHTML = '';
+    document.getElementById('lista-pendientes').innerHTML = '';
 };
 
 const usuarioGuardado = localStorage.getItem('usuarioBiblioteca');
@@ -93,8 +104,14 @@ if (usuarioGuardado && emojiGuardado) { seleccionarUsuario(usuarioGuardado, emoj
 async function iniciarApp() {
     if(usuarioActual) {
         const todosLosLibros = await cargarLibrosDeNube();
-        librosGuardados = todosLosLibros.filter(libro => libro.usuario === usuarioActual);
+        const misLibros = todosLosLibros.filter(libro => libro.usuario === usuarioActual);
+        
+        // Los "leídos" son los que tienen una nota mayor que 0. Los "pendientes" tienen nota 0.
+        librosGuardados = misLibros.filter(libro => libro.nota > 0);
+        pendientesGuardados = misLibros.filter(libro => libro.nota === 0);
+        
         renderizarBiblioteca();
+        renderizarPendientes();
     } else { setTimeout(iniciarApp, 500); }
 }
 
@@ -165,7 +182,7 @@ window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
     if (!query) { alert("Escribe un título o autor para buscar."); return; }
     
     if (busquedaAuto) { document.getElementById('buscador-api').value = busquedaAuto; }
-    toggleBotonLimpiar('buscador-api', 'limpiar-api'); // Aseguramos que la X se vea si hay texto
+    toggleBotonLimpiar('buscador-api', 'limpiar-api');
 
     contenedor.innerHTML = '<p class="loading">Buscando en internet (solo castellano)...</p>';
     document.getElementById('estado').innerText = "";
@@ -209,7 +226,7 @@ window.buscarPorAutor = (autor) => {
         document.querySelectorAll('.seccion').forEach(s => s.classList.remove('active'));
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.getElementById('buscar-internet').classList.add('active');
-        document.querySelectorAll('.tab-btn')[1].classList.add('active');
+        document.querySelectorAll('.tab-btn')[2].classList.add('active');
     }
     buscarEnGoogleBooks(autor);
 };
@@ -228,18 +245,24 @@ function mostrarResultados(items, contenedorId, esBusquedaExterna = false) {
         const notaMedia = info.averageRating || null;
         const numVotos = info.ratingsCount || 0;
         
-        const yaLoTengo = librosGuardados.some(l => l.titulo === titulo && l.autor === autor);
+        const yaLeido = librosGuardados.some(l => l.titulo === titulo && l.autor === autor);
+        const yaPendiente = pendientesGuardados.some(l => l.titulo === titulo && l.autor === autor);
 
         const div = document.createElement('div');
         div.className = 'libro';
         
-        let botonHTML = '';
+        let botonesHTML = '';
         if (esBusquedaExterna) {
-            if (yaLoTengo) {
-                botonHTML = `<span style="color:#27AE60; font-weight:500; font-size:14px; margin-left:10px;">✅ En tu lista</span>`;
+            if (yaLeido) {
+                botonesHTML = `<span style="color:#27AE60; font-weight:500; font-size:14px; margin-left:10px;">✅ Leído</span>`;
+            } else if (yaPendiente) {
+                botonesHTML = `<span style="color:#F39C12; font-weight:500; font-size:14px; margin-left:10px;">⏳ Pendiente</span>`;
             } else {
                 const datosLibro = encodeURIComponent(JSON.stringify({ titulo, autor, portada, descripcion, notaMedia, numVotos }));
-                botonHTML = `<button class="btn-accion btn-anadir" onclick="event.stopPropagation(); pedirNotaYGuardar('${datosLibro}')" title="Añadir a mi biblioteca">➕</button>`;
+                botonesHTML = `
+                    <button class="btn-accion btn-pendiente" onclick="event.stopPropagation(); añadirAPendientes('${datosLibro}')" title="Añadir a pendientes">⏳</button>
+                    <button class="btn-accion btn-anadir" onclick="event.stopPropagation(); pedirNotaYGuardar('${datosLibro}')" title="Añadir a leídos">➕</button>
+                `;
             }
         }
 
@@ -262,18 +285,18 @@ function mostrarResultados(items, contenedorId, esBusquedaExterna = false) {
                 ${autorHTML}
                 ${puntuacionHTML}
             </div>
-            ${botonHTML}
+            ${botonesHTML}
         `;
         contenedor.appendChild(div);
     });
 }
 
-// --- GUARDAR LIBRO ---
+// --- GUARDAR LIBRO (LEÍDO) ---
 window.pedirNotaYGuardar = async (datosCodificados) => {
     const libro = JSON.parse(decodeURIComponent(datosCodificados));
     const nota = prompt(`Vas a añadir: "${libro.titulo}"\n¿Qué puntuación le das del 0 al 10?`);
     
-    if (nota !== null && nota >= 0 && nota <= 10) {
+    if (nota !== null && nota > 0 && nota <= 10) {
         const nuevoLibro = {
             usuario: usuarioActual,
             titulo: libro.titulo,
@@ -289,14 +312,41 @@ window.pedirNotaYGuardar = async (datosCodificados) => {
         const guardado = await guardarLibroEnNube(nuevoLibro);
         
         if (guardado) {
-            alert(`¡"${libro.titulo}" añadido a la biblioteca de ${usuarioActual}!`);
+            alert(`¡"${libro.titulo}" añadido a tus leídos!`);
             buscarEnGoogleBooks(); 
             iniciarApp(); 
         }
+    } else if (nota !== null) {
+        alert("Para añadir a leídos, la nota debe ser entre 1 y 10.");
     }
 };
 
-// --- RENDERIZAR MI BIBLIOTECA ---
+// --- GUARDAR LIBRO (PENDIENTE) ---
+window.añadirAPendientes = async (datosCodificados) => {
+    const libro = JSON.parse(decodeURIComponent(datosCodificados));
+    
+    const nuevoLibro = {
+        usuario: usuarioActual,
+        titulo: libro.titulo,
+        autor: libro.autor,
+        portada: libro.portada,
+        descripcion: libro.descripcion,
+        nota: 0, // Nota 0 significa pendiente
+        fecha: new Date().toLocaleDateString('es-ES'),
+        notaMediaGoogle: libro.notaMedia || null,
+        votosGoogle: libro.numVotos || 0
+    };
+    
+    const guardado = await guardarLibroEnNube(nuevoLibro);
+    
+    if (guardado) {
+        alert(`¡"${libro.titulo}" añadido a pendientes!`);
+        buscarEnGoogleBooks(); 
+        iniciarApp(); 
+    }
+};
+
+// --- RENDERIZAR MI BIBLIOTECA (LEÍDOS) ---
 function renderizarBiblioteca() {
     const contenedor = document.getElementById('lista-libros');
     contenedor.innerHTML = '';
@@ -373,6 +423,83 @@ window.filtrarBiblioteca = () => {
     });
 };
 
+// --- RENDERIZAR PENDIENTES ---
+function renderizarPendientes() {
+    const contenedor = document.getElementById('lista-pendientes');
+    contenedor.innerHTML = '';
+    
+    if (pendientesGuardados.length === 0) {
+        contenedor.innerHTML = `<p style="text-align:center; color:#888; padding: 30px;">No tienes libros pendientes.</p>`;
+        return;
+    }
+
+    pendientesGuardados.forEach(libro => {
+        const div = document.createElement('div');
+        div.className = 'libro';
+        const fechaMostrar = libro.fecha ? `Añadido el: ${libro.fecha}` : 'Fecha desconocida';
+        
+        div.onclick = function() { abrirModalPendiente(libro); };
+
+        let autorHTML = `<small>${libro.autor}</small>`;
+        if (libro.autor && libro.autor !== "Desconocido") {
+            autorHTML = `<small>Autor: <span class="autor-link" onclick="event.stopPropagation(); buscarPorAutor('${libro.autor.replace(/'/g, "\\'")}')">${libro.autor}</span></small>`;
+        }
+
+        div.innerHTML = `
+            <img src="${libro.portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/60x90?text=Error'">
+            <div class="info-libro">
+                <strong>${libro.titulo}</strong>
+                ${autorHTML}
+                <span style="font-weight: 500; color: #F39C12;">⏳ Pendiente</span>
+                <span class="fecha">📅 ${fechaMostrar}</span>
+            </div>
+            <button class="btn-accion btn-borrar" onclick="event.stopPropagation(); borrarLibro('${libro.id}')" title="Eliminar libro">🗑️</button>
+        `;
+        contenedor.appendChild(div);
+    });
+}
+
+window.filtrarPendientes = () => {
+    const texto = document.getElementById('buscador-pendientes').value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const contenedor = document.getElementById('lista-pendientes');
+    contenedor.innerHTML = '';
+
+    const filtrados = pendientesGuardados.filter(l => {
+        let t = l.titulo ? l.titulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "";
+        let a = l.autor ? l.autor.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "";
+        return t.includes(texto) || a.includes(texto);
+    });
+
+    if (filtrados.length === 0) {
+        contenedor.innerHTML = '<p style="text-align:center; color:#888; padding: 30px;">No tienes ese libro pendiente.</p>';
+        return;
+    }
+
+    filtrados.forEach(libro => {
+        const div = document.createElement('div');
+        div.className = 'libro';
+        const fechaMostrar = libro.fecha ? `Añadido el: ${libro.fecha}` : 'Fecha desconocida';
+        div.onclick = function() { abrirModalPendiente(libro); };
+
+        let autorHTML = `<small>${libro.autor}</small>`;
+        if (libro.autor && libro.autor !== "Desconocido") {
+            autorHTML = `<small>Autor: <span class="autor-link" onclick="event.stopPropagation(); buscarPorAutor('${libro.autor.replace(/'/g, "\\'")}')">${libro.autor}</span></small>`;
+        }
+
+        div.innerHTML = `
+            <img src="${libro.portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/60x90?text=Error'">
+            <div class="info-libro">
+                <strong>${libro.titulo}</strong>
+                ${autorHTML}
+                <span style="font-weight: 500; color: #F39C12;">⏳ Pendiente</span>
+                <span class="fecha">📅 ${fechaMostrar}</span>
+            </div>
+            <button class="btn-accion btn-borrar" onclick="event.stopPropagation(); borrarLibro('${libro.id}')" title="Eliminar libro">🗑️</button>
+        `;
+        contenedor.appendChild(div);
+    });
+};
+
 window.borrarLibro = async (id) => {
     if (confirm("¿Seguro que quieres borrar este libro de tu biblioteca?")) {
         const borrado = await borrarLibroDeNube(id);
@@ -405,7 +532,42 @@ window.abrirModalBiblioteca = (libro) => {
     document.getElementById('modal-descripcion').innerText = desc;
 
     document.getElementById('btn-anadir-desde-modal').style.display = 'none';
+    document.getElementById('btn-pendiente-desde-modal').style.display = 'none';
+    document.getElementById('btn-mover-a-leidos').style.display = 'none';
     document.getElementById('btn-buscar-biblioteca').style.display = 'none'; 
+    document.getElementById('modal-libro').style.display = 'flex';
+};
+
+window.abrirModalPendiente = (libro) => {
+    document.getElementById('modal-portada').src = libro.portada || 'https://via.placeholder.com/140x210?text=Sin+Portada';
+    document.getElementById('modal-titulo').innerText = libro.titulo;
+    document.getElementById('modal-autor').innerText = libro.autor;
+    document.getElementById('modal-fecha-container').style.display = 'block';
+    document.getElementById('modal-fecha').innerText = libro.fecha || 'Desconocida';
+    document.getElementById('modal-nota').style.display = 'none'; // Ocultamos la nota porque no tiene
+    
+    const contenedorNotaGoogle = document.getElementById('modal-nota-google');
+    if (libro.notaMediaGoogle) {
+        contenedorNotaGoogle.style.display = 'block';
+        contenedorNotaGoogle.innerText = `⭐ Nota de lectores (Google): ${libro.notaMediaGoogle.toFixed(1)}/5 (${libro.votosGoogle} votos)`;
+    } else {
+        contenedorNotaGoogle.style.display = 'none';
+    }
+    
+    let desc = libro.descripcion;
+    if (!desc || desc === "No hay sinopsis disponible para este libro.") {
+        desc = "No hay sinopsis disponible para este libro.";
+    }
+    document.getElementById('modal-descripcion').innerText = desc;
+
+    document.getElementById('btn-anadir-desde-modal').style.display = 'none';
+    document.getElementById('btn-pendiente-desde-modal').style.display = 'none';
+    document.getElementById('btn-buscar-biblioteca').style.display = 'none'; 
+    
+    // Mostramos el botón para pasarlo a leído
+    document.getElementById('btn-mover-a-leidos').style.display = 'block';
+    libroPendienteSeleccionado = libro; // Guardamos el libro en memoria para actualizarlo luego
+
     document.getElementById('modal-libro').style.display = 'flex';
 };
 
@@ -437,18 +599,52 @@ window.abrirModalBusqueda = (titulo, autor, portada, descripcion, notaMedia, num
     btnBiblioteca.style.display = 'block'; 
 
     document.getElementById('btn-anadir-desde-modal').style.display = 'block';
+    document.getElementById('btn-pendiente-desde-modal').style.display = 'block';
+    document.getElementById('btn-mover-a-leidos').style.display = 'none';
     
     libroSeleccionadoParaAnadir = { titulo, autor, portada, descripcion, notaMedia, numVotos };
 
     document.getElementById('modal-libro').style.display = 'flex';
 };
 
+// Botón de Añadir (desde el modal de búsqueda)
 window.anadirDesdeModal = () => {
     if(libroSeleccionadoParaAnadir) {
         document.getElementById('modal-libro').style.display = 'none';
         const datosLibro = encodeURIComponent(JSON.stringify(libroSeleccionadoParaAnadir));
         pedirNotaYGuardar(datosLibro);
         libroSeleccionadoParaAnadir = null;
+    }
+};
+
+// Botón de Pendiente (desde el modal de búsqueda)
+window.anadirPendienteDesdeModal = () => {
+    if(libroSeleccionadoParaAnadir) {
+        document.getElementById('modal-libro').style.display = 'none';
+        const datosLibro = encodeURIComponent(JSON.stringify(libroSeleccionadoParaAnadir));
+        añadirAPendientes(datosLibro);
+        libroSeleccionadoParaAnadir = null;
+    }
+};
+
+// NUEVA FUNCIÓN: Pasar de pendiente a leído
+window.moverAPendienteALeido = async () => {
+    if(libroPendienteSeleccionado) {
+        const nota = prompt(`Has terminado "${libroPendienteSeleccionado.titulo}"?\n¿Qué puntuación le das del 0 al 10?`);
+        
+        if (nota !== null && nota > 0 && nota <= 10) {
+            const exito = await actualizarLibroEnNube(libroPendienteSeleccionado.id, { 
+                nota: parseFloat(nota) 
+            });
+            
+            if (exito) {
+                alert(`¡"${libroPendienteSeleccionado.titulo}" pasado a leídos con nota ${nota}/10!`);
+                document.getElementById('modal-libro').style.display = 'none';
+                iniciarApp();
+            }
+        } else if (nota !== null) {
+            alert("La nota debe ser entre 1 y 10.");
+        }
     }
 };
 
