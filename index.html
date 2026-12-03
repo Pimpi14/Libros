@@ -5,117 +5,70 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mi Biblioteca</title>
     
-    <!-- Fuente elegante de Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
     
     <script src="https://unpkg.com/html5-qrcode"></script>
     
     <style>
         :root {
-            --color-primario: #1A2B4C; /* Azul marino profundo */
-            --color-secundario: #D4AF37; /* Dorado elegante */
-            --color-fondo: #F4F6F9; /* Gris perla */
+            --color-primario: #1A2B4C;
+            --color-secundario: #D4AF37;
+            --color-fondo: #F4F6F9;
             --color-tarjeta: #FFFFFF;
             --color-texto: #333333;
             --color-texto-suave: #666666;
         }
 
-        body { 
-            font-family: 'Roboto', sans-serif; 
-            padding: 20px; 
-            background-color: var(--color-fondo); 
-            margin: 0; 
-            color: var(--color-texto);
-        }
-
+        body { font-family: 'Roboto', sans-serif; padding: 20px; background-color: var(--color-fondo); margin: 0; color: var(--color-texto); }
         h1, h2 { font-family: 'Playfair Display', serif; }
 
         /* --- Pantalla de selección de usuario --- */
-        #pantalla-usuarios {
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            height: 100vh; background: var(--color-fondo); position: fixed; top: 0; left: 0; width: 100%; z-index: 2000;
-        }
+        #pantalla-usuarios { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background: var(--color-fondo); position: fixed; top: 0; left: 0; width: 100%; z-index: 2000; }
         #pantalla-usuarios h1 { color: var(--color-primario); font-size: 2.5rem; margin-bottom: 40px; }
         
-        .user-btn {
-            padding: 15px 30px; margin: 10px; font-size: 20px; border-radius: 50px;
-            border: 2px solid var(--color-primario); background: transparent; color: var(--color-primario); 
-            cursor: pointer; width: 260px; font-weight: 500; transition: all 0.3s ease; 
-            display: flex; align-items: center; justify-content: center; gap: 15px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-        }
-        .user-btn:hover { 
-            background: var(--color-primario); color: white; transform: translateY(-3px); 
-            box-shadow: 0 6px 12px rgba(26, 43, 76, 0.2); 
-        }
+        .user-btn { padding: 15px 30px; margin: 10px; font-size: 20px; border-radius: 50px; border: 2px solid var(--color-primario); background: transparent; color: var(--color-primario); cursor: pointer; width: 260px; font-weight: 500; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .user-btn:hover { background: var(--color-primario); color: white; transform: translateY(-3px); box-shadow: 0 6px 12px rgba(26, 43, 76, 0.2); }
         .user-btn span { font-size: 28px; }
 
-        /* --- Barra superior del usuario actual --- */
-        .barra-usuario {
-            display: flex; justify-content: space-between; align-items: center;
-            background: var(--color-primario); color: white; padding: 15px 25px; 
-            border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-        }
+        /* --- Barra superior --- */
+        .barra-usuario { display: flex; justify-content: space-between; align-items: center; background: var(--color-primario); color: white; padding: 15px 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
         .barra-usuario span { font-weight: 500; font-size: 18px; letter-spacing: 0.5px; }
-        .btn-cambiar { 
-            background: transparent; color: var(--color-secundario); border: 1px solid var(--color-secundario); 
-            padding: 8px 15px; border-radius: 20px; cursor: pointer; font-weight: 500; transition: all 0.2s;
-        }
+        .btn-cambiar { background: transparent; color: var(--color-secundario); border: 1px solid var(--color-secundario); padding: 8px 15px; border-radius: 20px; cursor: pointer; font-weight: 500; transition: all 0.2s; }
         .btn-cambiar:hover { background: var(--color-secundario); color: var(--color-primario); }
 
-        /* --- Ocultar la app principal al principio --- */
         #app-principal { display: none; max-width: 800px; margin: 0 auto; }
 
         /* --- Pestañas --- */
         .tabs { display: flex; justify-content: center; margin-bottom: 25px; gap: 10px; }
-        .tab-btn { 
-            padding: 12px 25px; font-size: 16px; cursor: pointer; border: none; 
-            background: #E2E6EC; color: var(--color-texto-suave); border-radius: 25px; 
-            font-weight: 500; transition: all 0.3s;
-        }
+        .tab-btn { padding: 12px 25px; font-size: 16px; cursor: pointer; border: none; background: #E2E6EC; color: var(--color-texto-suave); border-radius: 25px; font-weight: 500; transition: all 0.3s; }
         .tab-btn.active { background: var(--color-primario); color: white; box-shadow: 0 4px 8px rgba(26, 43, 76, 0.2); }
         
         .seccion { display: none; animation: fadeIn 0.4s ease-in-out; }
         .seccion.active { display: block; }
-        
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* --- Escáner --- */
         #reader { width: 100%; max-width: 400px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
         #estado { text-align: center; font-weight: 500; color: var(--color-texto-suave); margin-top: 15px; }
 
-        /* --- Buscadores --- */
         .buscador-container { margin: 20px 0; display: flex; justify-content: center; gap: 10px; }
-        input[type="text"] { 
-            width: 100%; max-width: 400px; padding: 12px 20px; font-size: 16px; 
-            border: 1px solid #D1D5DB; border-radius: 25px; outline: none; transition: border 0.2s;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
-        }
+        input[type="text"] { width: 100%; max-width: 400px; padding: 12px 20px; font-size: 16px; border: 1px solid #D1D5DB; border-radius: 25px; outline: none; transition: border 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
         input[type="text"]:focus { border-color: var(--color-primario); box-shadow: 0 2px 8px rgba(26, 43, 76, 0.1); }
         
-        #btn-buscar { 
-            padding: 12px 25px; border-radius: 25px; border: none; 
-            background: var(--color-primario); color: white; cursor: pointer; 
-            font-size: 16px; font-weight: 500; transition: background 0.2s;
-        }
+        #btn-buscar { padding: 12px 25px; border-radius: 25px; border: none; background: var(--color-primario); color: white; cursor: pointer; font-size: 16px; font-weight: 500; transition: background 0.2s; }
         #btn-buscar:hover { background: #121e36; }
 
         /* --- Tarjetas de libros --- */
-        .libro { 
-            background: var(--color-tarjeta); padding: 20px; margin-bottom: 15px; border-radius: 12px; 
-            box-shadow: 0 4px 10px rgba(0,0,0,0.04); display: flex; align-items: center; 
-            cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border-left: 4px solid transparent;
-        }
+        .libro { background: var(--color-tarjeta); padding: 20px; margin-bottom: 15px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); display: flex; align-items: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border-left: 4px solid transparent; }
         .libro:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.08); border-left-color: var(--color-secundario); }
         .portada { width: 60px; height: 90px; object-fit: cover; margin-right: 20px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
         .info-libro { flex-grow: 1; }
         .info-libro strong { font-size: 18px; color: var(--color-primario); display: block; margin-bottom: 5px; }
         .info-libro small { font-size: 14px; color: var(--color-texto-suave); display: block; margin-bottom: 8px; }
         
-        .btn-accion { 
-            background: none; border: none; font-size: 20px; cursor: pointer; padding: 10px; 
-            border-radius: 50%; margin-left: 10px; transition: background 0.2s;
-        }
+        .autor-link { color: var(--color-primario); text-decoration: underline; cursor: pointer; transition: color 0.2s; }
+        .autor-link:hover { color: var(--color-secundario); }
+
+        .btn-accion { background: none; border: none; font-size: 20px; cursor: pointer; padding: 10px; border-radius: 50%; margin-left: 10px; transition: background 0.2s; }
         .btn-accion:hover { background-color: var(--color-fondo); }
         .btn-borrar { color: #E74C3C; }
         .btn-anadir { color: #27AE60; background: #E8F8F5; }
@@ -125,38 +78,25 @@
         .error-msg { text-align: center; color: #E74C3C; font-weight: 500; margin: 10px 0; background: #FDEDEC; padding: 10px; border-radius: 8px; }
         .fecha { font-size: 12px; color: #999; display: block; margin-top: 8px; }
         
-        /* --- Modal (Ventana emergente) --- */
-        .modal-overlay { 
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
-            background: rgba(26, 43, 76, 0.7); z-index: 1000; justify-content: center; align-items: center; 
-            backdrop-filter: blur(3px);
-        }
-        .modal-content { 
-            background: var(--color-tarjeta); padding: 30px; border-radius: 16px; 
-            width: 90%; max-width: 550px; max-height: 85vh; overflow-y: auto; 
-            position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
-        }
-        .cerrar-modal { 
-            position: absolute; top: 15px; right: 20px; font-size: 28px; cursor: pointer; 
-            background: none; border: none; color: #999; transition: color 0.2s;
-        }
+        /* --- Modal --- */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(26, 43, 76, 0.7); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(3px); }
+        .modal-content { background: var(--color-tarjeta); padding: 30px; border-radius: 16px; width: 90%; max-width: 550px; max-height: 85vh; overflow-y: auto; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .cerrar-modal { position: absolute; top: 15px; right: 20px; font-size: 28px; cursor: pointer; background: none; border: none; color: #999; transition: color 0.2s; }
         .cerrar-modal:hover { color: var(--color-primario); }
-        
         .modal-header { display: flex; gap: 25px; margin-bottom: 25px; align-items: flex-start; }
         .modal-portada { width: 140px; height: 210px; object-fit: cover; border-radius: 8px; box-shadow: 0 6px 15px rgba(0,0,0,0.15); }
         .modal-info h2 { margin: 0 0 10px 0; font-size: 24px; color: var(--color-primario); line-height: 1.2; }
         .modal-info p { margin: 6px 0; color: var(--color-texto-suave); font-size: 15px; }
         .modal-descripcion { line-height: 1.6; font-size: 15px; color: #444; text-align: justify; margin-top: 15px; }
-        .modal-nota { 
-            font-size: 18px; font-weight: bold; color: var(--color-primario); 
-            margin-top: 20px; display: inline-block; background: #F0F3F8; 
-            padding: 8px 15px; border-radius: 8px; border-left: 4px solid var(--color-secundario);
-        }
+        .modal-nota { font-size: 18px; font-weight: bold; color: var(--color-primario); margin-top: 20px; display: inline-block; background: #F0F3F8; padding: 8px 15px; border-radius: 8px; border-left: 4px solid var(--color-secundario); }
+        
+        /* Botón para añadir desde el modal de búsqueda */
+        .btn-anadir-modal { background: var(--color-primario); color: white; border: none; padding: 10px 20px; border-radius: 25px; cursor: pointer; font-size: 16px; margin-top: 20px; font-weight: 500; transition: background 0.2s; width: 100%; }
+        .btn-anadir-modal:hover { background: #121e36; }
     </style>
 </head>
 <body>
 
-    <!-- Pantalla de selección de usuario -->
     <div id="pantalla-usuarios">
         <h1>¿Quién está leyendo?</h1>
         <button class="user-btn" onclick="seleccionarUsuario('Manuel', '🐾')">Manuel <span>🐾</span></button>
@@ -164,9 +104,7 @@
         <button class="user-btn" onclick="seleccionarUsuario('Patricia', '🐈')">Patricia <span>🐈</span></button>
     </div>
 
-    <!-- Aplicación principal -->
     <div id="app-principal">
-        
         <div class="barra-usuario">
             <span id="nombre-usuario-actual">Cargando...</span>
             <button class="btn-cambiar" onclick="cerrarSesion()">Cambiar usuario</button>
@@ -196,28 +134,29 @@
             <div id="reader"></div>
             <p id="estado">Apunta la cámara al código de barras del libro...</p>
         </div>
-
     </div>
 
-    <!-- Modal -->
+    <!-- Modal (Ventana de información) -->
     <div id="modal-libro" class="modal-overlay" onclick="cerrarModal(event)">
         <div class="modal-content" onclick="event.stopPropagation()">
             <button class="cerrar-modal" onclick="cerrarModalDirecto()">×</button>
             <div class="modal-header">
-                <img id="modal-portada" class="modal-portada" src="" alt="Portada">
+                <img id="modal-portada" class="modal-portada" src="" alt="Portada" onerror="this.src='https://via.placeholder.com/140x210?text=Sin+Portada'">
                 <div class="modal-info">
                     <h2 id="modal-titulo"></h2>
                     <p><strong>Autor:</strong> <span id="modal-autor"></span></p>
-                    <p><strong>Añadido:</strong> <span id="modal-fecha"></span></p>
+                    <p id="modal-fecha-container"><strong>Añadido:</strong> <span id="modal-fecha"></span></p>
                     <span id="modal-nota" class="modal-nota"></span>
                 </div>
             </div>
             <h3 style="color: var(--color-primario); border-bottom: 2px solid var(--color-secundario); padding-bottom: 5px; display: inline-block;">Sinopsis</h3>
             <p id="modal-descripcion" class="modal-descripcion"></p>
+            
+            <!-- Botón que solo aparecerá cuando veamos un libro de internet -->
+            <button id="btn-anadir-desde-modal" class="btn-anadir-modal" style="display:none;" onclick="anadirDesdeModal()">➕ Añadir a mi biblioteca</button>
         </div>
     </div>
 
-    <!-- Script Firebase (Sin cambios) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
@@ -255,7 +194,6 @@
         };
     </script>
 
-    <!-- Script Lógica Principal (Sin cambios) -->
     <script type="module">
         const API_KEY = 'AIzaSyBEsOJ17TtiS3VvnEsFYKhGVduUeqjBAwU'; 
         
@@ -263,6 +201,7 @@
         let librosGuardados = [];
         let usuarioActual = null;
         let emojiActual = '';
+        let libroSeleccionadoParaAnadir = null; // Variable para el modal
 
         window.seleccionarUsuario = (nombre, emoji) => {
             usuarioActual = nombre;
@@ -338,7 +277,7 @@
                     return;
                 }
                 mostrarResultados([datos.items[0]], 'resultados-api', true);
-                document.getElementById('estado').innerText = "¡Encontrado! Pulsa ➕ para añadirlo.";
+                document.getElementById('estado').innerText = "¡Encontrado! Pincha sobre él para verlo.";
             } catch (e) {
                 console.error(e);
                 contenedor.innerHTML = `<p class="error-msg">Error al buscar: ${e.message}</p>`;
@@ -346,10 +285,13 @@
             }
         }
 
-        window.buscarEnGoogleBooks = async () => {
-            const query = document.getElementById('buscador-api').value.trim();
+        window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
+            const query = busquedaAuto ? busquedaAuto : document.getElementById('buscador-api').value.trim();
             const contenedor = document.getElementById('resultados-api');
+            
             if (!query) { alert("Escribe un título o autor para buscar."); return; }
+            
+            if (busquedaAuto) { document.getElementById('buscador-api').value = busquedaAuto; }
 
             contenedor.innerHTML = '<p class="loading">Buscando en internet...</p>';
             document.getElementById('estado').innerText = "";
@@ -392,22 +334,41 @@
                     if (yaLoTengo) {
                         botonHTML = `<span style="color:#27AE60; font-weight:500; font-size:14px; margin-left:10px;">✅ En tu lista</span>`;
                     } else {
+                        // Al hacer clic en el botón +, se ejecuta pedirNotaYGuardar, pero detenemos la propagación
                         const datosLibro = encodeURIComponent(JSON.stringify({ titulo, autor, portada, descripcion }));
                         botonHTML = `<button class="btn-accion btn-anadir" onclick="event.stopPropagation(); pedirNotaYGuardar('${datosLibro}')" title="Añadir a mi biblioteca">➕</button>`;
                     }
                 }
+
+                let autorHTML = `<small>${autor}</small>`;
+                if (autor !== "Desconocido") {
+                    autorHTML = `<small>Autor: <span class="autor-link" onclick="event.stopPropagation(); buscarPorAutor('${autor.replace(/'/g, "\\'")}')">${autor}</span></small>`;
+                }
                 
+                // AÑADIDO: Al hacer clic en la tarjeta del resultado, se abre el modal
+                div.onclick = function() { abrirModalBusqueda(titulo, autor, portada, descripcion); };
+
                 div.innerHTML = `
                     <img src="${portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/60x90?text=Error'">
                     <div class="info-libro">
                         <strong>${titulo}</strong>
-                        <small>${autor}</small>
+                        ${autorHTML}
                     </div>
                     ${botonHTML}
                 `;
                 contenedor.appendChild(div);
             });
         }
+
+        window.buscarPorAutor = (autor) => {
+            if(!document.getElementById('buscar-internet').classList.contains('active')) {
+                document.querySelectorAll('.seccion').forEach(s => s.classList.remove('active'));
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.getElementById('buscar-internet').classList.add('active');
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            }
+            buscarEnGoogleBooks(autor);
+        };
 
         window.pedirNotaYGuardar = async (datosCodificados) => {
             const libro = JSON.parse(decodeURIComponent(datosCodificados));
@@ -448,13 +409,18 @@
                 div.className = 'libro';
                 const fechaMostrar = libro.fecha ? `Añadido el: ${libro.fecha}` : 'Fecha desconocida';
                 
-                div.onclick = function() { abrirModal(libro); };
+                div.onclick = function() { abrirModalBiblioteca(libro); };
+
+                let autorHTML = `<small>${libro.autor}</small>`;
+                if (libro.autor && libro.autor !== "Desconocido") {
+                    autorHTML = `<small>Autor: <span class="autor-link" onclick="event.stopPropagation(); buscarPorAutor('${libro.autor.replace(/'/g, "\\'")}')">${libro.autor}</span></small>`;
+                }
 
                 div.innerHTML = `
                     <img src="${libro.portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/60x90?text=Error'">
                     <div class="info-libro">
                         <strong>${libro.titulo}</strong>
-                        <small>${libro.autor}</small>
+                        ${autorHTML}
                         <span style="font-weight: 500; color: var(--color-primario);">Nota: ${libro.nota}/10</span>
                         <span class="fecha">📅 ${fechaMostrar}</span>
                     </div>
@@ -484,13 +450,18 @@
                 const div = document.createElement('div');
                 div.className = 'libro';
                 const fechaMostrar = libro.fecha ? `Añadido el: ${libro.fecha}` : 'Fecha desconocida';
-                div.onclick = function() { abrirModal(libro); };
+                div.onclick = function() { abrirModalBiblioteca(libro); };
+
+                let autorHTML = `<small>${libro.autor}</small>`;
+                if (libro.autor && libro.autor !== "Desconocido") {
+                    autorHTML = `<small>Autor: <span class="autor-link" onclick="event.stopPropagation(); buscarPorAutor('${libro.autor.replace(/'/g, "\\'")}')">${libro.autor}</span></small>`;
+                }
 
                 div.innerHTML = `
                     <img src="${libro.portada}" class="portada" alt="Portada" onerror="this.src='https://via.placeholder.com/60x90?text=Error'">
                     <div class="info-libro">
                         <strong>${libro.titulo}</strong>
-                        <small>${libro.autor}</small>
+                        ${autorHTML}
                         <span style="font-weight: 500; color: var(--color-primario);">Nota: ${libro.nota}/10</span>
                         <span class="fecha">📅 ${fechaMostrar}</span>
                     </div>
@@ -507,11 +478,14 @@
             }
         };
 
-        window.abrirModal = (libro) => {
+        // Abrir modal para libros de MI BIBLIOTECA
+        window.abrirModalBiblioteca = (libro) => {
             document.getElementById('modal-portada').src = libro.portada || 'https://via.placeholder.com/140x210?text=Sin+Portada';
             document.getElementById('modal-titulo').innerText = libro.titulo;
             document.getElementById('modal-autor').innerText = libro.autor;
+            document.getElementById('modal-fecha-container').style.display = 'block';
             document.getElementById('modal-fecha').innerText = libro.fecha || 'Desconocida';
+            document.getElementById('modal-nota').style.display = 'inline-block';
             document.getElementById('modal-nota').innerText = `Nota de ${usuarioActual}: ${libro.nota}/10`;
             
             let desc = libro.descripcion;
@@ -520,16 +494,34 @@
             }
             document.getElementById('modal-descripcion').innerText = desc;
 
+            // Ocultamos el botón de añadir porque ya está en la biblioteca
+            document.getElementById('btn-anadir-desde-modal').style.display = 'none';
+            
             document.getElementById('modal-libro').style.display = 'flex';
         };
 
-        window.cerrarModal = (event) => {
-            if (event.target.id === 'modal-libro') { document.getElementById('modal-libro').style.display = 'none'; }
+        // NUEVA FUNCIÓN: Abrir modal para libros de la BÚSQUEDA EN INTERNET
+        window.abrirModalBusqueda = (titulo, autor, portada, descripcion) => {
+            document.getElementById('modal-portada').src = portada || 'https://via.placeholder.com/140x210?text=Sin+Portada';
+            document.getElementById('modal-titulo').innerText = titulo;
+            document.getElementById('modal-autor').innerText = autor;
+            
+            // Ocultamos la fecha y la nota porque aún no lo tenemos guardado
+            document.getElementById('modal-fecha-container').style.display = 'none';
+            document.getElementById('modal-nota').style.display = 'none';
+            
+            document.getElementById('modal-descripcion').innerText = descripcion;
+
+            // Mostramos el botón de añadir
+            document.getElementById('btn-anadir-desde-modal').style.display = 'block';
+            
+            // Guardamos los datos del libro para cuando pulse el botón de añadir
+            libroSeleccionadoParaAnadir = { titulo, autor, portada, descripcion };
+
+            document.getElementById('modal-libro').style.display = 'flex';
         };
 
-        window.cerrarModalDirecto = () => {
-            document.getElementById('modal-libro').style.display = 'none';
-        };
-    </script>
-</body>
-</html>
+        // NUEVA FUNCIÓN: Añadir desde el botón del modal de búsqueda
+        window.anadirDesdeModal = () => {
+            if(libroSeleccionadoParaAnadir) {
+                const datosLibro = encodeURIComponent(JSON.stringify(libroSe
