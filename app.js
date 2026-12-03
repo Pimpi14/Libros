@@ -22,6 +22,28 @@ let usuarioActual = null;
 let emojiActual = '';
 let libroSeleccionadoParaAnadir = null;
 
+// --- FUNCIONES DE LOS BUSCADORES ---
+window.toggleBotonLimpiar = (inputId, btnId) => {
+    const input = document.getElementById(inputId);
+    const btn = document.getElementById(btnId);
+    if (input.value.length > 0) {
+        btn.style.display = 'block';
+    } else {
+        btn.style.display = 'none';
+    }
+};
+
+window.limpiarBuscador = (inputId, btnId) => {
+    const input = document.getElementById(inputId);
+    input.value = '';
+    input.focus();
+    document.getElementById(btnId).style.display = 'none';
+    // Si estamos en la biblioteca local, refrescamos la lista al borrar
+    if (inputId === 'buscador-local') {
+        filtrarBiblioteca();
+    }
+};
+
 // --- FUNCIONES DE FIREBASE ---
 async function guardarLibroEnNube(nuevoLibro) {
     try { await addDoc(librosRef, nuevoLibro); return true; } 
@@ -143,6 +165,7 @@ window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
     if (!query) { alert("Escribe un título o autor para buscar."); return; }
     
     if (busquedaAuto) { document.getElementById('buscador-api').value = busquedaAuto; }
+    toggleBotonLimpiar('buscador-api', 'limpiar-api'); // Aseguramos que la X se vea si hay texto
 
     contenedor.innerHTML = '<p class="loading">Buscando en internet (solo castellano)...</p>';
     document.getElementById('estado').innerText = "";
