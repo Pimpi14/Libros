@@ -1,4 +1,3 @@
-// Configuración de Firebase
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
@@ -338,6 +337,7 @@ window.abrirModalBiblioteca = (libro) => {
     document.getElementById('modal-descripcion').innerText = desc;
 
     document.getElementById('btn-anadir-desde-modal').style.display = 'none';
+    document.getElementById('btn-buscar-biblioteca').style.display = 'none'; // Ocultar botón biblioteca
     document.getElementById('modal-libro').style.display = 'flex';
 };
 
@@ -350,6 +350,15 @@ window.abrirModalBusqueda = (titulo, autor, portada, descripcion) => {
     document.getElementById('modal-nota').style.display = 'none';
     
     document.getElementById('modal-descripcion').innerText = descripcion;
+
+    // --- CONFIGURAR BOTÓN BIBLIOTECA MADRID ---
+    const btnBiblioteca = document.getElementById('btn-buscar-biblioteca');
+    const tituloCodificado = encodeURIComponent(titulo);
+    const urlBiblioteca = `https://gestiona3.madrid.org/biblio_publicas/cgi-bin/abnetopac?ACC=DOSEARCH&xsqf02=${tituloCodificado}`;
+    
+    btnBiblioteca.href = urlBiblioteca;
+    btnBiblioteca.style.display = 'block'; 
+    // ------------------------------------------
 
     document.getElementById('btn-anadir-desde-modal').style.display = 'block';
     
