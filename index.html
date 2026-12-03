@@ -136,7 +136,7 @@
         </div>
     </div>
 
-    <!-- Modal (Ventana de información) -->
+    <!-- Modal -->
     <div id="modal-libro" class="modal-overlay" onclick="cerrarModal(event)">
         <div class="modal-content" onclick="event.stopPropagation()">
             <button class="cerrar-modal" onclick="cerrarModalDirecto()">×</button>
@@ -152,11 +152,11 @@
             <h3 style="color: var(--color-primario); border-bottom: 2px solid var(--color-secundario); padding-bottom: 5px; display: inline-block;">Sinopsis</h3>
             <p id="modal-descripcion" class="modal-descripcion"></p>
             
-            <!-- Botón que solo aparecerá cuando veamos un libro de internet -->
             <button id="btn-anadir-desde-modal" class="btn-anadir-modal" style="display:none;" onclick="anadirDesdeModal()">➕ Añadir a mi biblioteca</button>
         </div>
     </div>
 
+    <!-- Script Firebase -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
@@ -194,6 +194,7 @@
         };
     </script>
 
+    <!-- Script Lógica Principal -->
     <script type="module">
         const API_KEY = 'AIzaSyBEsOJ17TtiS3VvnEsFYKhGVduUeqjBAwU'; 
         
@@ -201,7 +202,7 @@
         let librosGuardados = [];
         let usuarioActual = null;
         let emojiActual = '';
-        let libroSeleccionadoParaAnadir = null; // Variable para el modal
+        let libroSeleccionadoParaAnadir = null;
 
         window.seleccionarUsuario = (nombre, emoji) => {
             usuarioActual = nombre;
@@ -334,7 +335,6 @@
                     if (yaLoTengo) {
                         botonHTML = `<span style="color:#27AE60; font-weight:500; font-size:14px; margin-left:10px;">✅ En tu lista</span>`;
                     } else {
-                        // Al hacer clic en el botón +, se ejecuta pedirNotaYGuardar, pero detenemos la propagación
                         const datosLibro = encodeURIComponent(JSON.stringify({ titulo, autor, portada, descripcion }));
                         botonHTML = `<button class="btn-accion btn-anadir" onclick="event.stopPropagation(); pedirNotaYGuardar('${datosLibro}')" title="Añadir a mi biblioteca">➕</button>`;
                     }
@@ -345,7 +345,6 @@
                     autorHTML = `<small>Autor: <span class="autor-link" onclick="event.stopPropagation(); buscarPorAutor('${autor.replace(/'/g, "\\'")}')">${autor}</span></small>`;
                 }
                 
-                // AÑADIDO: Al hacer clic en la tarjeta del resultado, se abre el modal
                 div.onclick = function() { abrirModalBusqueda(titulo, autor, portada, descripcion); };
 
                 div.innerHTML = `
@@ -478,7 +477,6 @@
             }
         };
 
-        // Abrir modal para libros de MI BIBLIOTECA
         window.abrirModalBiblioteca = (libro) => {
             document.getElementById('modal-portada').src = libro.portada || 'https://via.placeholder.com/140x210?text=Sin+Portada';
             document.getElementById('modal-titulo').innerText = libro.titulo;
@@ -494,34 +492,45 @@
             }
             document.getElementById('modal-descripcion').innerText = desc;
 
-            // Ocultamos el botón de añadir porque ya está en la biblioteca
             document.getElementById('btn-anadir-desde-modal').style.display = 'none';
             
             document.getElementById('modal-libro').style.display = 'flex';
         };
 
-        // NUEVA FUNCIÓN: Abrir modal para libros de la BÚSQUEDA EN INTERNET
         window.abrirModalBusqueda = (titulo, autor, portada, descripcion) => {
             document.getElementById('modal-portada').src = portada || 'https://via.placeholder.com/140x210?text=Sin+Portada';
             document.getElementById('modal-titulo').innerText = titulo;
             document.getElementById('modal-autor').innerText = autor;
             
-            // Ocultamos la fecha y la nota porque aún no lo tenemos guardado
             document.getElementById('modal-fecha-container').style.display = 'none';
             document.getElementById('modal-nota').style.display = 'none';
             
             document.getElementById('modal-descripcion').innerText = descripcion;
 
-            // Mostramos el botón de añadir
             document.getElementById('btn-anadir-desde-modal').style.display = 'block';
             
-            // Guardamos los datos del libro para cuando pulse el botón de añadir
             libroSeleccionadoParaAnadir = { titulo, autor, portada, descripcion };
 
             document.getElementById('modal-libro').style.display = 'flex';
         };
 
-        // NUEVA FUNCIÓN: Añadir desde el botón del modal de búsqueda
         window.anadirDesdeModal = () => {
             if(libroSeleccionadoParaAnadir) {
-                const datosLibro = encodeURIComponent(JSON.stringify(libroSe
+                // Cerramos el modal primero para que el prompt de la nota se vea bien
+                document.getElementById('modal-libro').style.display = 'none';
+                
+                // Llamamos a la función que pide la nota y guarda, pasándole los datos en el formato que espera
+                const datosLibro = encodeURIComponent(JSON.stringify(libroSeleccionadoParaAnadir));
+                pedirNotaYGuardar(datosLibro);
+                
+                // Limpiamos la variable
+                libroSeleccionadoParaAnadir = null;
+            }
+        };
+
+        window.cerrarModal = (event) => {
+            if (event.target.id === 'modal-libro') { document.getElementById('modal-libro').style.display = 'none'; }
+        };
+
+        window.cerrarModalDirecto = () => {
+            document.getElementById
