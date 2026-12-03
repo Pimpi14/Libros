@@ -31,18 +31,26 @@
         #reader { width: 100%; max-width: 400px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
         #estado { text-align: center; font-weight: 500; color: var(--color-texto-suave); margin-top: 15px; }
         
-        /* Estilos para los buscadores con type="search" */
+        /* --- ESTILOS PARA EL BUSCADOR CON LA "X" PERSONALIZADA --- */
         .buscador-container { margin: 20px 0; display: flex; justify-content: center; gap: 10px; }
-        input[type="search"] { 
-            width: 100%; max-width: 400px; padding: 12px 20px; font-size: 16px; 
+        .input-wrapper { position: relative; width: 100%; max-width: 400px; display: flex; align-items: center; }
+        input[type="text"] { 
+            width: 100%; padding: 12px 40px 12px 20px; font-size: 16px; /* Añadido padding derecho para la X */
             border: 1px solid #D1D5DB; border-radius: 25px; outline: none; 
             transition: border 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.02);
-            -webkit-appearance: none; /* Para que se vea bien en iOS */
+            -webkit-appearance: none; 
         }
-        input[type="search"]:focus { border-color: var(--color-primario); box-shadow: 0 2px 8px rgba(26, 43, 76, 0.1); }
+        input[type="text"]:focus { border-color: var(--color-primario); box-shadow: 0 2px 8px rgba(26, 43, 76, 0.1); }
+        
+        .btn-limpiar {
+            position: absolute; right: 15px; display: none; background: none; border: none;
+            font-size: 20px; color: #999; cursor: pointer; padding: 0; line-height: 1;
+        }
+        .btn-limpiar:hover { color: var(--color-primario); }
         
         #btn-buscar { padding: 12px 25px; border-radius: 25px; border: none; background: var(--color-primario); color: white; cursor: pointer; font-size: 16px; font-weight: 500; transition: background 0.2s; }
         #btn-buscar:hover { background: #121e36; }
+        
         .libro { background: var(--color-tarjeta); padding: 20px; margin-bottom: 15px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); display: flex; align-items: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border-left: 4px solid transparent; }
         .libro:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.08); border-left-color: var(--color-secundario); }
         .portada { width: 60px; height: 90px; object-fit: cover; margin-right: 20px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
@@ -113,16 +121,20 @@
 
         <div id="mi-biblioteca" class="seccion active">
             <div class="buscador-container">
-                <!-- CAMBIO A type="search" -->
-                <input type="search" id="buscador-local" placeholder="🔍 Filtrar mis libros..." oninput="filtrarBiblioteca()">
+                <div class="input-wrapper">
+                    <input type="text" id="buscador-local" placeholder="🔍 Filtrar mis libros..." oninput="filtrarBiblioteca(); toggleBotonLimpiar('buscador-local', 'limpiar-local')">
+                    <button id="limpiar-local" class="btn-limpiar" onclick="limpiarBuscador('buscador-local', 'limpiar-local'); filtrarBiblioteca();">×</button>
+                </div>
             </div>
             <div id="lista-libros"><p style="text-align:center;">Cargando biblioteca...</p></div>
         </div>
 
         <div id="buscar-internet" class="seccion">
             <div class="buscador-container">
-                <!-- CAMBIO A type="search" -->
-                <input type="search" id="buscador-api" placeholder="Título, autor o ISBN..." onkeypress="if(event.key === 'Enter') buscarEnGoogleBooks()">
+                <div class="input-wrapper">
+                    <input type="text" id="buscador-api" placeholder="Título, autor o ISBN..." onkeypress="if(event.key === 'Enter') buscarEnGoogleBooks()" oninput="toggleBotonLimpiar('buscador-api', 'limpiar-api')">
+                    <button id="limpiar-api" class="btn-limpiar" onclick="limpiarBuscador('buscador-api', 'limpiar-api')">×</button>
+                </div>
                 <button id="btn-buscar" onclick="buscarEnGoogleBooks()">Buscar</button>
             </div>
             <div id="resultados-api"></div>
