@@ -5,11 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mi Biblioteca</title>
     
-    <!-- Librería del escáner -->
     <script src="https://unpkg.com/html5-qrcode"></script>
     
     <style>
-        body { font-family: sans-serif; padding: 20px; background: #f0f0f0; }
+        body { font-family: sans-serif; padding: 20px; background: #f0f0f0; margin: 0; }
+        
+        /* Pantalla de selección de usuario */
+        #pantalla-usuarios {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100vh; background: #fff; position: fixed; top: 0; left: 0; width: 100%; z-index: 2000;
+        }
+        .user-btn {
+            padding: 20px 40px; margin: 10px; font-size: 24px; border-radius: 10px;
+            border: 2px solid #007bff; background: white; color: #007bff; cursor: pointer;
+            width: 250px; font-weight: bold; transition: all 0.2s;
+        }
+        .user-btn:hover { background: #007bff; color: white; transform: scale(1.05); }
+
+        /* Barra superior del usuario actual */
+        .barra-usuario {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #007bff; color: white; padding: 10px 20px; border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .barra-usuario span { font-weight: bold; font-size: 18px; }
+        .btn-cambiar { background: white; color: #007bff; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+
+        /* Ocultar la app principal al principio */
+        #app-principal { display: none; }
+
         .tabs { display: flex; justify-content: center; margin-bottom: 20px; }
         .tab-btn { padding: 10px 20px; font-size: 16px; cursor: pointer; border: none; background: #ddd; margin: 0 5px; border-radius: 5px; font-weight: bold; }
         .tab-btn.active { background: #007bff; color: white; }
@@ -45,33 +69,51 @@
     </style>
 </head>
 <body>
-    <h1 style="text-align: center;">📚 Mis Lecturas</h1>
-    
-    <div class="tabs">
-        <button class="tab-btn active" onclick="cambiarPestana('mi-biblioteca')">📖 Mi Biblioteca</button>
-        <button class="tab-btn" onclick="cambiarPestana('buscar-internet')">🌐 Buscar en Internet</button>
+
+    <!-- Pantalla de selección de usuario -->
+    <div id="pantalla-usuarios">
+        <h1>¿Quién está leyendo?</h1>
+        <button class="user-btn" onclick="seleccionarUsuario('Manuel')">👨 Manuel</button>
+        <button class="user-btn" onclick="seleccionarUsuario('Manuela')">👩 Manuela</button>
+        <button class="user-btn" onclick="seleccionarUsuario('Patricia')">👩 Patricia</button>
     </div>
 
-    <div id="mi-biblioteca" class="seccion active">
-        <div class="buscador-container">
-            <input type="text" id="buscador-local" placeholder="🔍 Filtrar mis libros..." oninput="filtrarBiblioteca()">
+    <!-- Aplicación principal (oculta hasta seleccionar usuario) -->
+    <div id="app-principal">
+        
+        <div class="barra-usuario">
+            <span id="nombre-usuario-actual">Cargando...</span>
+            <button class="btn-cambiar" onclick="cerrarSesion()">Cambiar usuario</button>
         </div>
-        <div id="lista-libros">
-            <p style="text-align:center;">Cargando biblioteca desde la nube...</p>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="cambiarPestana('mi-biblioteca')">📖 Mi Biblioteca</button>
+            <button class="tab-btn" onclick="cambiarPestana('buscar-internet')">🌐 Buscar en Internet</button>
         </div>
+
+        <div id="mi-biblioteca" class="seccion active">
+            <div class="buscador-container">
+                <input type="text" id="buscador-local" placeholder="🔍 Filtrar mis libros..." oninput="filtrarBiblioteca()">
+            </div>
+            <div id="lista-libros">
+                <p style="text-align:center;">Cargando biblioteca...</p>
+            </div>
+        </div>
+
+        <div id="buscar-internet" class="seccion">
+            <div class="buscador-container">
+                <input type="text" id="buscador-api" placeholder="Título, autor o ISBN..." onkeypress="if(event.key === 'Enter') buscarEnGoogleBooks()">
+                <button id="btn-buscar" onclick="buscarEnGoogleBooks()">Buscar</button>
+            </div>
+            <div id="resultados-api"></div>
+            <h3 style="text-align: center; margin-top: 40px;">O escanea el código de barras</h3>
+            <div id="reader"></div>
+            <p id="estado">Apunta la cámara al código de barras del libro...</p>
+        </div>
+
     </div>
 
-    <div id="buscar-internet" class="seccion">
-        <div class="buscador-container">
-            <input type="text" id="buscador-api" placeholder="Título, autor o ISBN..." onkeypress="if(event.key === 'Enter') buscarEnGoogleBooks()">
-            <button id="btn-buscar" onclick="buscarEnGoogleBooks()">Buscar</button>
-        </div>
-        <div id="resultados-api"></div>
-        <h3 style="text-align: center; margin-top: 40px;">O escanea el código de barras</h3>
-        <div id="reader"></div>
-        <p id="estado">Apunta la cámara al código de barras del libro...</p>
-    </div>
-
+    <!-- Modal -->
     <div id="modal-libro" class="modal-overlay" onclick="cerrarModal(event)">
         <div class="modal-content" onclick="event.stopPropagation()">
             <button class="cerrar-modal" onclick="cerrarModalDirecto()">×</button>
@@ -89,7 +131,7 @@
         </div>
     </div>
 
-    <!-- Script para conectar con Firebase (Módulo) -->
+    <!-- Script Firebase -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
@@ -107,6 +149,7 @@
         const db = getFirestore(app);
         const librosRef = collection(db, "libros");
 
+        // Las funciones de la nube se mantienen igual
         window.guardarLibroEnNube = async (nuevoLibro) => {
             try {
                 await addDoc(librosRef, nuevoLibro);
@@ -143,17 +186,45 @@
         };
     </script>
 
-    <!-- Script de lógica de la aplicación -->
+    <!-- Script Lógica Principal -->
     <script type="module">
         const API_KEY = 'AIzaSyBEsOJ17TtiS3VvnEsFYKhGVduUeqjBAwU'; 
         
         let html5QrCode;
         let librosGuardados = [];
+        let usuarioActual = null;
 
-        // Esperar un poco a que Firebase cargue
+        // --- LÓGICA DE USUARIOS ---
+        window.seleccionarUsuario = (nombre) => {
+            usuarioActual = nombre;
+            localStorage.setItem('usuarioBiblioteca', nombre); // Guarda quién es para no preguntar cada vez que recarga
+            document.getElementById('pantalla-usuarios').style.display = 'none';
+            document.getElementById('app-principal').style.display = 'block';
+            document.getElementById('nombre-usuario-actual').innerText = `👤 Espacio de ${usuarioActual}`;
+            iniciarApp(); // Carga los libros de este usuario
+        };
+
+        window.cerrarSesion = () => {
+            usuarioActual = null;
+            localStorage.removeItem('usuarioBiblioteca');
+            document.getElementById('app-principal').style.display = 'none';
+            document.getElementById('pantalla-usuarios').style.display = 'flex';
+            // Vaciar la lista visual para que no se queden los del usuario anterior
+            document.getElementById('lista-libros').innerHTML = '';
+        };
+
+        // Al cargar la página, comprobar si ya había un usuario guardado
+        const usuarioGuardado = localStorage.getItem('usuarioBiblioteca');
+        if (usuarioGuardado) {
+            seleccionarUsuario(usuarioGuardado);
+        }
+
+        // --- LÓGICA DE LA BIBLIOTECA ---
         async function iniciarApp() {
-            if(window.cargarLibrosDeNube) {
-                librosGuardados = await window.cargarLibrosDeNube();
+            if(window.cargarLibrosDeNube && usuarioActual) {
+                const todosLosLibros = await window.cargarLibrosDeNube();
+                // FILTRO CLAVE: Solo guardamos en memoria los libros que pertenecen al usuario actual
+                librosGuardados = todosLosLibros.filter(libro => libro.usuario === usuarioActual);
                 renderizarBiblioteca();
             } else {
                 setTimeout(iniciarApp, 500);
@@ -252,6 +323,7 @@
                 const portada = info.imageLinks ? info.imageLinks.thumbnail : 'https://via.placeholder.com/50x75?text=Libro';
                 const descripcion = info.description || "No hay sinopsis disponible para este libro.";
                 
+                // Comprobar si ESTE usuario ya tiene el libro
                 const yaLoTengo = librosGuardados.some(l => l.titulo === titulo && l.autor === autor);
 
                 const div = document.createElement('div');
@@ -285,6 +357,7 @@
             
             if (nota !== null && nota >= 0 && nota <= 10) {
                 const nuevoLibro = {
+                    usuario: usuarioActual, // AQUÍ GUARDAMOS EL DUEÑO DEL LIBRO
                     titulo: libro.titulo,
                     autor: libro.autor,
                     portada: libro.portada,
@@ -296,7 +369,7 @@
                 const guardado = await window.guardarLibroEnNube(nuevoLibro);
                 
                 if (guardado) {
-                    alert(`¡"${libro.titulo}" añadido a tu biblioteca!`);
+                    alert(`¡"${libro.titulo}" añadido a la biblioteca de ${usuarioActual}!`);
                     buscarEnGoogleBooks(); 
                     iniciarApp(); 
                 }
@@ -308,7 +381,7 @@
             contenedor.innerHTML = '';
             
             if (librosGuardados.length === 0) {
-                contenedor.innerHTML = '<p style="text-align:center; color:gray;">Tu biblioteca está vacía. Escanea o busca un libro.</p>';
+                contenedor.innerHTML = `<p style="text-align:center; color:gray;">La biblioteca de ${usuarioActual} está vacía.</p>`;
                 return;
             }
 
@@ -383,7 +456,7 @@
             document.getElementById('modal-titulo').innerText = libro.titulo;
             document.getElementById('modal-autor').innerText = libro.autor;
             document.getElementById('modal-fecha').innerText = libro.fecha || 'Desconocida';
-            document.getElementById('modal-nota').innerText = `Tu nota: ${libro.nota}/10`;
+            document.getElementById('modal-nota').innerText = `Nota de ${usuarioActual}: ${libro.nota}/10`;
             
             let desc = libro.descripcion;
             if (!desc || desc === "No hay sinopsis disponible para este libro.") {
@@ -403,9 +476,6 @@
         window.cerrarModalDirecto = () => {
             document.getElementById('modal-libro').style.display = 'none';
         };
-
-        // Arrancar la app
-        iniciarApp();
     </script>
 </body>
 </html>
