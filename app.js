@@ -107,13 +107,14 @@ async function buscarPorISBN(isbn) {
     document.getElementById('estado').innerText = "";
     
     try {
-        const url = `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}&key=${API_KEY}&country=ES`;
+        // Añadido langRestrict=es para limitar a castellano
+        const url = `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}&key=${API_KEY}&country=ES&langRestrict=es`;
         const res = await fetch(url);
         if (!res.ok) throw new Error(`Error HTTP: ${res.status}`);
         const datos = await res.json();
         
         if (datos.totalItems === 0) {
-            contenedor.innerHTML = '<p class="error-msg">ISBN no encontrado en Google Books.</p>';
+            contenedor.innerHTML = '<p class="error-msg">ISBN no encontrado en Google Books (o no está en castellano).</p>';
             setTimeout(() => { document.getElementById('estado').innerText = "Apunta la cámara al código..."; iniciarEscaner(); }, 2000);
             return;
         }
@@ -126,7 +127,7 @@ async function buscarPorISBN(isbn) {
     }
 }
 
-// --- BÚSQUEDA EN INTERNET (CON 2 PETICIONES PARA LLEGAR A 40) ---
+// --- BÚSQUEDA EN INTERNET (CON FILTRO DE IDIOMA) ---
 window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
     const query = busquedaAuto ? busquedaAuto : document.getElementById('buscador-api').value.trim();
     const contenedor = document.getElementById('resultados-api');
@@ -135,24 +136,23 @@ window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
     
     if (busquedaAuto) { document.getElementById('buscador-api').value = busquedaAuto; }
 
-    contenedor.innerHTML = '<p class="loading">Buscando en internet...</p>';
+    contenedor.innerHTML = '<p class="loading">Buscando en internet (solo castellano)...</p>';
     document.getElementById('estado').innerText = "";
 
     try {
         let todosLosItems = [];
         
-        // Petición 1: Del resultado 0 al 19
-        const url1 = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20&startIndex=0&key=${API_KEY}&country=ES`;
+        // Petición 1: Del resultado 0 al 19, con langRestrict=es
+        const url1 = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20&startIndex=0&key=${API_KEY}&country=ES&langRestrict=es`;
         const res1 = await fetch(url1);
         if (res1.ok) {
             const datos1 = await res1.json();
             if (datos1.items) todosLosItems = todosLosItems.concat(datos1.items);
         }
 
-        // Petición 2: Del resultado 20 al 39
-        // Solo la hacemos si la primera petición devolvió resultados
+        // Petición 2: Del resultado 20 al 39, con langRestrict=es
         if (todosLosItems.length > 0) {
-            const url2 = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20&startIndex=20&key=${API_KEY}&country=ES`;
+            const url2 = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20&startIndex=20&key=${API_KEY}&country=ES&langRestrict=es`;
             const res2 = await fetch(url2);
             if (res2.ok) {
                 const datos2 = await res2.json();
@@ -161,7 +161,7 @@ window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
         }
 
         if (todosLosItems.length === 0) {
-            contenedor.innerHTML = '<p class="error-msg">No se encontraron resultados en internet.</p>';
+            contenedor.innerHTML = '<p class="error-msg">No se encontraron resultados en castellano.</p>';
             return;
         }
         
