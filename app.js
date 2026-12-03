@@ -354,7 +354,10 @@ window.abrirModalBusqueda = (titulo, autor, portada, descripcion) => {
     // --- CONFIGURAR BOTÓN BIBLIOTECA MADRID ---
     const btnBiblioteca = document.getElementById('btn-buscar-biblioteca');
     const tituloCodificado = encodeURIComponent(titulo);
-    const urlBiblioteca = `https://gestiona3.madrid.org/biblio_publicas/cgi-bin/abnetopac?ACC=DOSEARCH&xsqf02=${tituloCodificado}`;
+    
+    // Filtro para la Biblioteca José Luis Sampedro (Chamberí)
+    const codigoSucursal = 'BPM/BP05'; 
+    const urlBiblioteca = `https://gestiona3.madrid.org/biblio_publicas/cgi-bin/abnetopac?SUBC=${codigoSucursal}&ACC=DOSEARCH&xsqf02=${tituloCodificado}`;
     
     btnBiblioteca.href = urlBiblioteca;
     btnBiblioteca.style.display = 'block'; 
