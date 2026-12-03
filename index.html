@@ -6,8 +6,6 @@
     <title>Mi Biblioteca</title>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/html5-qrcode"></script>
-    
-    <!-- AQUÍ LLAMAMOS AL NUEVO ARCHIVO app.js -->
     <script type="module" src="app.js"></script>
 
     <style>
@@ -63,8 +61,27 @@
         .modal-info p { margin: 6px 0; color: var(--color-texto-suave); font-size: 15px; }
         .modal-descripcion { line-height: 1.6; font-size: 15px; color: #444; text-align: justify; margin-top: 15px; }
         .modal-nota { font-size: 18px; font-weight: bold; color: var(--color-primario); margin-top: 20px; display: inline-block; background: #F0F3F8; padding: 8px 15px; border-radius: 8px; border-left: 4px solid var(--color-secundario); }
+        
         .btn-anadir-modal { background: var(--color-primario); color: white; border: none; padding: 10px 20px; border-radius: 25px; cursor: pointer; font-size: 16px; margin-top: 20px; font-weight: 500; transition: background 0.2s; width: 100%; }
         .btn-anadir-modal:hover { background: #121e36; }
+
+        /* Estilo para el botón de la biblioteca */
+        .btn-biblioteca {
+            background: #E8F8F5;
+            color: #1A2B4C;
+            border: 1px solid #27AE60;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 500;
+            transition: background 0.2s;
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 10px;
+        }
+        .btn-biblioteca:hover {
+            background: #D1F2EB;
+        }
     </style>
 </head>
 <body>
@@ -114,15 +131,4 @@
                 <div class="modal-info">
                     <h2 id="modal-titulo"></h2>
                     <p><strong>Autor:</strong> <span id="modal-autor"></span></p>
-                    <p id="modal-fecha-container"><strong>Añadido:</strong> <span id="modal-fecha"></span></p>
-                    <span id="modal-nota" class="modal-nota"></span>
-                </div>
-            </div>
-            <h3 style="color: var(--color-primario); border-bottom: 2px solid var(--color-secundario); padding-bottom: 5px; display: inline-block;">Sinopsis</h3>
-            <p id="modal-descripcion" class="modal-descripcion"></p>
-            
-            <button id="btn-anadir-desde-modal" class="btn-anadir-modal" style="display:none;" onclick="anadirDesdeModal()">➕ Añadir a mi biblioteca</button>
-        </div>
-    </div>
-</body>
-</html>
+                    <p id="modal-fecha-container"><strong>Añad
