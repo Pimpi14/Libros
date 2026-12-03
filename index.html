@@ -4,68 +4,38 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mi Biblioteca</title>
+    
+    <!-- Librería del escáner -->
     <script src="https://unpkg.com/html5-qrcode"></script>
+    
     <style>
         body { font-family: sans-serif; padding: 20px; background: #f0f0f0; }
-        
         .tabs { display: flex; justify-content: center; margin-bottom: 20px; }
-        .tab-btn { 
-            padding: 10px 20px; font-size: 16px; cursor: pointer; 
-            border: none; background: #ddd; margin: 0 5px; border-radius: 5px; font-weight: bold;
-        }
+        .tab-btn { padding: 10px 20px; font-size: 16px; cursor: pointer; border: none; background: #ddd; margin: 0 5px; border-radius: 5px; font-weight: bold; }
         .tab-btn.active { background: #007bff; color: white; }
-
         .seccion { display: none; }
         .seccion.active { display: block; }
-
         #reader { width: 100%; max-width: 400px; margin: 0 auto; }
         #estado { text-align: center; font-weight: bold; color: #555; }
-
         .buscador-container { margin: 20px 0; text-align: center; display: flex; justify-content: center; gap: 10px; }
-        #buscador { 
-            width: 60%; max-width: 300px; padding: 10px; font-size: 16px; 
-            border: 1px solid #ccc; border-radius: 20px; outline: none;
-        }
+        #buscador { width: 60%; max-width: 300px; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 20px; outline: none; }
         #buscador:focus { border-color: #007bff; }
         #btn-buscar { padding: 10px 20px; border-radius: 20px; border: none; background: #007bff; color: white; cursor: pointer; font-size: 16px; }
-
-        /* Tarjetas de libros */
-        .libro { 
-            background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; 
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; align-items: center; 
-            cursor: pointer; transition: transform 0.2s; 
-        }
+        .libro { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; align-items: center; cursor: pointer; transition: transform 0.2s; }
         .libro:hover { transform: scale(1.02); }
         .portada { width: 50px; height: 75px; object-fit: cover; margin-right: 15px; border-radius: 4px; }
         .info-libro { flex-grow: 1; }
-        
-        .btn-accion {
-            background: none; border: none; font-size: 20px; cursor: pointer; padding: 10px;
-            background-color: #eee; border-radius: 50%; margin-left: 10px;
-        }
+        .btn-accion { background: none; border: none; font-size: 20px; cursor: pointer; padding: 10px; background-color: #eee; border-radius: 50%; margin-left: 10px; }
         .btn-accion:hover { background-color: #ddd; }
         .btn-borrar { color: red; }
         .btn-anadir { color: green; }
-        
         .loading { text-align: center; color: #007bff; font-weight: bold; }
         .error-msg { text-align: center; color: red; font-weight: bold; margin: 10px 0; }
         .fecha { font-size: 12px; color: #777; display: block; margin-top: 5px; }
-
-        /* Ventana emergente (Modal) */
-        .modal-overlay {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center;
-        }
-        .modal-content {
-            background: white; padding: 25px; border-radius: 12px; width: 90%; max-width: 500px;
-            max-height: 85vh; overflow-y: auto; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-        }
-        .cerrar-modal {
-            position: absolute; top: 15px; right: 15px; font-size: 24px; cursor: pointer; 
-            background: none; border: none; color: #888;
-        }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 12px; width: 90%; max-width: 500px; max-height: 85vh; overflow-y: auto; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .cerrar-modal { position: absolute; top: 15px; right: 15px; font-size: 24px; cursor: pointer; background: none; border: none; color: #888; }
         .cerrar-modal:hover { color: #000; }
-        
         .modal-header { display: flex; gap: 20px; margin-bottom: 20px; }
         .modal-portada { width: 120px; height: 180px; object-fit: cover; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
         .modal-info h2 { margin: 0 0 10px 0; font-size: 20px; }
@@ -86,7 +56,9 @@
         <div class="buscador-container">
             <input type="text" id="buscador-local" placeholder="🔍 Filtrar mis libros..." oninput="filtrarBiblioteca()">
         </div>
-        <div id="lista-libros"></div>
+        <div id="lista-libros">
+            <p style="text-align:center;">Cargando biblioteca desde la nube...</p>
+        </div>
     </div>
 
     <div id="buscar-internet" class="seccion">
@@ -95,13 +67,11 @@
             <button id="btn-buscar" onclick="buscarEnGoogleBooks()">Buscar</button>
         </div>
         <div id="resultados-api"></div>
-
         <h3 style="text-align: center; margin-top: 40px;">O escanea el código de barras</h3>
         <div id="reader"></div>
         <p id="estado">Apunta la cámara al código de barras del libro...</p>
     </div>
 
-    <!-- Modal -->
     <div id="modal-libro" class="modal-overlay" onclick="cerrarModal(event)">
         <div class="modal-content" onclick="event.stopPropagation()">
             <button class="cerrar-modal" onclick="cerrarModalDirecto()">×</button>
@@ -119,16 +89,80 @@
         </div>
     </div>
 
-    <script>
+    <!-- Script para conectar con Firebase (Módulo) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBhaBXR7pcnFLjBhDCLo7l-UJBgpLpuq2c",
+            authDomain: "mibiblioteca-a498f.firebaseapp.com",
+            projectId: "mibiblioteca-a498f",
+            storageBucket: "mibiblioteca-a498f.firebasestorage.app",
+            messagingSenderId: "216774132702",
+            appId: "1:216774132702:web:eadb98c198cfef3ecfd34f"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const librosRef = collection(db, "libros");
+
+        window.guardarLibroEnNube = async (nuevoLibro) => {
+            try {
+                await addDoc(librosRef, nuevoLibro);
+                return true;
+            } catch (e) {
+                console.error("Error al guardar: ", e);
+                alert("Error al guardar en la nube: " + e.message);
+                return false;
+            }
+        };
+
+        window.cargarLibrosDeNube = async () => {
+            try {
+                const querySnapshot = await getDocs(librosRef);
+                const libros = [];
+                querySnapshot.forEach((doc) => {
+                    libros.push({ id: doc.id, ...doc.data() });
+                });
+                return libros;
+            } catch (e) {
+                console.error("Error al cargar: ", e);
+                return [];
+            }
+        };
+
+        window.borrarLibroDeNube = async (id) => {
+            try {
+                await deleteDoc(doc(db, "libros", id));
+                return true;
+            } catch (e) {
+                console.error("Error al borrar: ", e);
+                return false;
+            }
+        };
+    </script>
+
+    <!-- Script de lógica de la aplicación -->
+    <script type="module">
         const API_KEY = 'AIzaSyBEsOJ17TtiS3VvnEsFYKhGVduUeqjBAwU'; 
         
         let html5QrCode;
-        let librosGuardados = JSON.parse(localStorage.getItem('misLibros')) || [];
+        let librosGuardados = [];
 
-        function cambiarPestana(idSeccion) {
+        // Esperar un poco a que Firebase cargue
+        async function iniciarApp() {
+            if(window.cargarLibrosDeNube) {
+                librosGuardados = await window.cargarLibrosDeNube();
+                renderizarBiblioteca();
+            } else {
+                setTimeout(iniciarApp, 500);
+            }
+        }
+
+        window.cambiarPestana = (idSeccion) => {
             document.querySelectorAll('.seccion').forEach(s => s.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            
             document.getElementById(idSeccion).classList.add('active');
             event.target.classList.add('active');
 
@@ -139,11 +173,10 @@
                     html5QrCode.stop();
                 }
             }
-        }
+        };
 
         function iniciarEscaner() {
             if (html5QrCode && html5QrCode.isScanning) return;
-            
             html5QrCode = new Html5Qrcode("reader");
             html5QrCode.start(
                 { facingMode: "environment" }, 
@@ -183,7 +216,7 @@
             }
         }
 
-        async function buscarEnGoogleBooks() {
+        window.buscarEnGoogleBooks = async () => {
             const query = document.getElementById('buscador-api').value.trim();
             const contenedor = document.getElementById('resultados-api');
             if (!query) { alert("Escribe un título o autor para buscar."); return; }
@@ -206,7 +239,7 @@
                 console.error(e);
                 contenedor.innerHTML = `<p class="error-msg">Error al conectar: ${e.message}. Revisa tu conexión.</p>`;
             }
-        }
+        };
 
         function mostrarResultados(items, contenedorId, esBusquedaExterna = false) {
             const contenedor = document.getElementById(contenedorId);
@@ -230,7 +263,6 @@
                         botonHTML = `<span style="color:green; font-size:14px; margin-left:10px;">✅ En tu lista</span>`;
                     } else {
                         const datosLibro = encodeURIComponent(JSON.stringify({ titulo, autor, portada, descripcion }));
-                        // Usamos un botón normal, pero evitamos que el clic se propague a la tarjeta
                         botonHTML = `<button class="btn-accion btn-anadir" onclick="event.stopPropagation(); pedirNotaYGuardar('${datosLibro}')" title="Añadir a mi biblioteca">➕</button>`;
                     }
                 }
@@ -247,29 +279,29 @@
             });
         }
 
-        function pedirNotaYGuardar(datosCodificados) {
+        window.pedirNotaYGuardar = async (datosCodificados) => {
             const libro = JSON.parse(decodeURIComponent(datosCodificados));
             const nota = prompt(`Vas a añadir: "${libro.titulo}"\n¿Qué puntuación le das del 0 al 10?`);
             
             if (nota !== null && nota >= 0 && nota <= 10) {
-                const fechaActual = new Date().toLocaleDateString('es-ES');
-                
                 const nuevoLibro = {
-                    id: Date.now(),
                     titulo: libro.titulo,
                     autor: libro.autor,
                     portada: libro.portada,
                     descripcion: libro.descripcion,
                     nota: parseFloat(nota),
-                    fecha: fechaActual
+                    fecha: new Date().toLocaleDateString('es-ES')
                 };
-                librosGuardados.push(nuevoLibro);
-                localStorage.setItem('misLibros', JSON.stringify(librosGuardados));
-                alert(`¡"${libro.titulo}" añadido a tu biblioteca!`);
-                buscarEnGoogleBooks(); 
-                renderizarBiblioteca();
+                
+                const guardado = await window.guardarLibroEnNube(nuevoLibro);
+                
+                if (guardado) {
+                    alert(`¡"${libro.titulo}" añadido a tu biblioteca!`);
+                    buscarEnGoogleBooks(); 
+                    iniciarApp(); 
+                }
             }
-        }
+        };
 
         function renderizarBiblioteca() {
             const contenedor = document.getElementById('lista-libros');
@@ -285,7 +317,6 @@
                 div.className = 'libro';
                 const fechaMostrar = libro.fecha ? `Añadido el: ${libro.fecha}` : 'Fecha desconocida';
                 
-                // Asignamos el evento de clic para abrir el modal
                 div.onclick = function() { abrirModal(libro); };
 
                 div.innerHTML = `
@@ -296,13 +327,13 @@
                         <span>Nota: ${libro.nota}/10</span>
                         <span class="fecha">📅 ${fechaMostrar}</span>
                     </div>
-                    <button class="btn-accion btn-borrar" onclick="event.stopPropagation(); borrarLibro(${libro.id})" title="Eliminar libro">🗑️</button>
+                    <button class="btn-accion btn-borrar" onclick="event.stopPropagation(); borrarLibro('${libro.id}')" title="Eliminar libro">🗑️</button>
                 `;
                 contenedor.appendChild(div);
             });
         }
 
-        function filtrarBiblioteca() {
+        window.filtrarBiblioteca = () => {
             const texto = document.getElementById('buscador-local').value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
             const contenedor = document.getElementById('lista-libros');
             contenedor.innerHTML = '';
@@ -322,7 +353,6 @@
                 const div = document.createElement('div');
                 div.className = 'libro';
                 const fechaMostrar = libro.fecha ? `Añadido el: ${libro.fecha}` : 'Fecha desconocida';
-
                 div.onclick = function() { abrirModal(libro); };
 
                 div.innerHTML = `
@@ -333,23 +363,22 @@
                         <span>Nota: ${libro.nota}/10</span>
                         <span class="fecha">📅 ${fechaMostrar}</span>
                     </div>
-                    <button class="btn-accion btn-borrar" onclick="event.stopPropagation(); borrarLibro(${libro.id})" title="Eliminar libro">🗑️</button>
+                    <button class="btn-accion btn-borrar" onclick="event.stopPropagation(); borrarLibro('${libro.id}')" title="Eliminar libro">🗑️</button>
                 `;
                 contenedor.appendChild(div);
             });
-        }
+        };
 
-        function borrarLibro(id) {
+        window.borrarLibro = async (id) => {
             if (confirm("¿Seguro que quieres borrar este libro de tu biblioteca?")) {
-                librosGuardados = librosGuardados.filter(libro => libro.id !== id);
-                localStorage.setItem('misLibros', JSON.stringify(librosGuardados));
-                renderizarBiblioteca();
-                filtrarBiblioteca();
+                const borrado = await window.borrarLibroDeNube(id);
+                if (borrado) {
+                    iniciarApp();
+                }
             }
-        }
+        };
 
-        // Lógica del Modal
-        function abrirModal(libro) {
+        window.abrirModal = (libro) => {
             document.getElementById('modal-portada').src = libro.portada || 'https://via.placeholder.com/120x180?text=Sin+Portada';
             document.getElementById('modal-titulo').innerText = libro.titulo;
             document.getElementById('modal-autor').innerText = libro.autor;
@@ -358,24 +387,25 @@
             
             let desc = libro.descripcion;
             if (!desc || desc === "No hay sinopsis disponible para este libro.") {
-                desc = "No hay sinopsis disponible para este libro (o fue añadido antes de esta actualización).";
+                desc = "No hay sinopsis disponible para este libro.";
             }
             document.getElementById('modal-descripcion').innerText = desc;
 
             document.getElementById('modal-libro').style.display = 'flex';
-        }
+        };
 
-        function cerrarModal(event) {
+        window.cerrarModal = (event) => {
             if (event.target.id === 'modal-libro') {
                 document.getElementById('modal-libro').style.display = 'none';
             }
-        }
+        };
 
-        function cerrarModalDirecto() {
+        window.cerrarModalDirecto = () => {
             document.getElementById('modal-libro').style.display = 'none';
-        }
+        };
 
-        renderizarBiblioteca();
+        // Arrancar la app
+        iniciarApp();
     </script>
 </body>
 </html>
