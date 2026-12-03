@@ -30,9 +30,17 @@
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         #reader { width: 100%; max-width: 400px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
         #estado { text-align: center; font-weight: 500; color: var(--color-texto-suave); margin-top: 15px; }
+        
+        /* Estilos para los buscadores con type="search" */
         .buscador-container { margin: 20px 0; display: flex; justify-content: center; gap: 10px; }
-        input[type="text"] { width: 100%; max-width: 400px; padding: 12px 20px; font-size: 16px; border: 1px solid #D1D5DB; border-radius: 25px; outline: none; transition: border 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
-        input[type="text"]:focus { border-color: var(--color-primario); box-shadow: 0 2px 8px rgba(26, 43, 76, 0.1); }
+        input[type="search"] { 
+            width: 100%; max-width: 400px; padding: 12px 20px; font-size: 16px; 
+            border: 1px solid #D1D5DB; border-radius: 25px; outline: none; 
+            transition: border 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+            -webkit-appearance: none; /* Para que se vea bien en iOS */
+        }
+        input[type="search"]:focus { border-color: var(--color-primario); box-shadow: 0 2px 8px rgba(26, 43, 76, 0.1); }
+        
         #btn-buscar { padding: 12px 25px; border-radius: 25px; border: none; background: var(--color-primario); color: white; cursor: pointer; font-size: 16px; font-weight: 500; transition: background 0.2s; }
         #btn-buscar:hover { background: #121e36; }
         .libro { background: var(--color-tarjeta); padding: 20px; margin-bottom: 15px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); display: flex; align-items: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border-left: 4px solid transparent; }
@@ -105,14 +113,16 @@
 
         <div id="mi-biblioteca" class="seccion active">
             <div class="buscador-container">
-                <input type="text" id="buscador-local" placeholder="🔍 Filtrar mis libros..." oninput="filtrarBiblioteca()">
+                <!-- CAMBIO A type="search" -->
+                <input type="search" id="buscador-local" placeholder="🔍 Filtrar mis libros..." oninput="filtrarBiblioteca()">
             </div>
             <div id="lista-libros"><p style="text-align:center;">Cargando biblioteca...</p></div>
         </div>
 
         <div id="buscar-internet" class="seccion">
             <div class="buscador-container">
-                <input type="text" id="buscador-api" placeholder="Título, autor o ISBN..." onkeypress="if(event.key === 'Enter') buscarEnGoogleBooks()">
+                <!-- CAMBIO A type="search" -->
+                <input type="search" id="buscador-api" placeholder="Título, autor o ISBN..." onkeypress="if(event.key === 'Enter') buscarEnGoogleBooks()">
                 <button id="btn-buscar" onclick="buscarEnGoogleBooks()">Buscar</button>
             </div>
             <div id="resultados-api"></div>
@@ -132,7 +142,6 @@
                     <p><strong>Autor:</strong> <span id="modal-autor"></span></p>
                     <p id="modal-fecha-container"><strong>Añadido:</strong> <span id="modal-fecha"></span></p>
                     <span id="modal-nota" class="modal-nota"></span>
-                    <!-- ESTA ES LA LÍNEA NUEVA PARA LA NOTA DE GOOGLE -->
                     <div id="modal-nota-google" style="display: none; font-size: 14px; color: #D4AF37; margin-top: 10px; font-weight: 500;"></div>
                 </div>
             </div>
