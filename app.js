@@ -107,7 +107,6 @@ async function buscarPorISBN(isbn) {
     document.getElementById('estado').innerText = "";
     
     try {
-        // Añadido langRestrict=es para limitar a castellano
         const url = `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}&key=${API_KEY}&country=ES&langRestrict=es`;
         const res = await fetch(url);
         if (!res.ok) throw new Error(`Error HTTP: ${res.status}`);
@@ -118,7 +117,17 @@ async function buscarPorISBN(isbn) {
             setTimeout(() => { document.getElementById('estado').innerText = "Apunta la cámara al código..."; iniciarEscaner(); }, 2000);
             return;
         }
-        mostrarResultados([datos.items[0]], 'resultados-api', true);
+        
+        // Filtramos para asegurarnos de que el ISBN encontrado es en español
+        const librosEnEspanol = datos.items.filter(item => item.volumeInfo.language === 'es');
+        
+        if (librosEnEspanol.length === 0) {
+            contenedor.innerHTML = '<p class="error-msg">ISBN no encontrado en castellano.</p>';
+            setTimeout(() => { document.getElementById('estado').innerText = "Apunta la cámara al código..."; iniciarEscaner(); }, 2000);
+            return;
+        }
+        
+        mostrarResultados([librosEnEspanol[0]], 'resultados-api', true);
         document.getElementById('estado').innerText = "¡Encontrado! Pincha sobre él para verlo.";
     } catch (e) {
         console.error(e);
@@ -127,7 +136,7 @@ async function buscarPorISBN(isbn) {
     }
 }
 
-// --- BÚSQUEDA EN INTERNET (CON FILTRO DE IDIOMA) ---
+// --- BÚSQUEDA EN INTERNET (CON FILTRO MANUAL DE IDIOMA) ---
 window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
     const query = busquedaAuto ? busquedaAuto : document.getElementById('buscador-api').value.trim();
     const contenedor = document.getElementById('resultados-api');
@@ -142,7 +151,7 @@ window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
     try {
         let todosLosItems = [];
         
-        // Petición 1: Del resultado 0 al 19, con langRestrict=es
+        // Petición 1: Del resultado 0 al 19
         const url1 = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20&startIndex=0&key=${API_KEY}&country=ES&langRestrict=es`;
         const res1 = await fetch(url1);
         if (res1.ok) {
@@ -150,7 +159,7 @@ window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
             if (datos1.items) todosLosItems = todosLosItems.concat(datos1.items);
         }
 
-        // Petición 2: Del resultado 20 al 39, con langRestrict=es
+        // Petición 2: Del resultado 20 al 39
         if (todosLosItems.length > 0) {
             const url2 = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20&startIndex=20&key=${API_KEY}&country=ES&langRestrict=es`;
             const res2 = await fetch(url2);
@@ -160,12 +169,15 @@ window.buscarEnGoogleBooks = async (busquedaAuto = null) => {
             }
         }
 
-        if (todosLosItems.length === 0) {
+        // FILTRO CLAVE: Nos quedamos solo con los que tengan language === 'es'
+        const itemsEnEspanol = todosLosItems.filter(item => item.volumeInfo.language === 'es');
+
+        if (itemsEnEspanol.length === 0) {
             contenedor.innerHTML = '<p class="error-msg">No se encontraron resultados en castellano.</p>';
             return;
         }
         
-        mostrarResultados(todosLosItems, 'resultados-api', true);
+        mostrarResultados(itemsEnEspanol, 'resultados-api', true);
         
     } catch (e) {
         console.error(e);
