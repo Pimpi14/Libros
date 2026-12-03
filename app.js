@@ -202,7 +202,6 @@ function mostrarResultados(items, contenedorId, esBusquedaExterna = false) {
         const portada = info.imageLinks ? info.imageLinks.thumbnail : 'https://via.placeholder.com/60x90?text=Libro';
         const descripcion = info.description || "No hay sinopsis disponible para este libro.";
         
-        // Extraemos la puntuación y el número de votos
         const notaMedia = info.averageRating || null;
         const numVotos = info.ratingsCount || 0;
         
@@ -216,7 +215,6 @@ function mostrarResultados(items, contenedorId, esBusquedaExterna = false) {
             if (yaLoTengo) {
                 botonHTML = `<span style="color:#27AE60; font-weight:500; font-size:14px; margin-left:10px;">✅ En tu lista</span>`;
             } else {
-                // Pasamos la nota y los votos a la función de guardar para que se guarden en tu biblioteca también
                 const datosLibro = encodeURIComponent(JSON.stringify({ titulo, autor, portada, descripcion, notaMedia, numVotos }));
                 botonHTML = `<button class="btn-accion btn-anadir" onclick="event.stopPropagation(); pedirNotaYGuardar('${datosLibro}')" title="Añadir a mi biblioteca">➕</button>`;
             }
@@ -227,7 +225,6 @@ function mostrarResultados(items, contenedorId, esBusquedaExterna = false) {
             autorHTML = `<small>Autor: <span class="autor-link" onclick="event.stopPropagation(); buscarPorAutor('${autor.replace(/'/g, "\\'")}')">${autor}</span></small>`;
         }
         
-        // Creamos el HTML de la puntuación si existe
         let puntuacionHTML = '';
         if (notaMedia !== null) {
             puntuacionHTML = `<div style="font-size: 13px; color: #D4AF37; margin-top: 4px;">⭐ ${notaMedia.toFixed(1)} / 5 <span style="color: #888; font-size: 11px;">(${numVotos} votos)</span></div>`;
@@ -262,7 +259,6 @@ window.pedirNotaYGuardar = async (datosCodificados) => {
             descripcion: libro.descripcion,
             nota: parseFloat(nota),
             fecha: new Date().toLocaleDateString('es-ES'),
-            // Guardamos también la nota de Google para tenerla en la ficha
             notaMediaGoogle: libro.notaMedia || null,
             votosGoogle: libro.numVotos || 0
         };
@@ -371,7 +367,6 @@ window.abrirModalBiblioteca = (libro) => {
     document.getElementById('modal-nota').style.display = 'inline-block';
     document.getElementById('modal-nota').innerText = `Tu nota: ${libro.nota}/10`;
     
-    // Mostramos la nota de Google si la guardamos al añadirlo
     const contenedorNotaGoogle = document.getElementById('modal-nota-google');
     if (libro.notaMediaGoogle) {
         contenedorNotaGoogle.style.display = 'block';
@@ -399,7 +394,6 @@ window.abrirModalBusqueda = (titulo, autor, portada, descripcion, notaMedia, num
     document.getElementById('modal-fecha-container').style.display = 'none';
     document.getElementById('modal-nota').style.display = 'none';
     
-    // Mostramos la nota de Google en el modal de búsqueda
     const contenedorNotaGoogle = document.getElementById('modal-nota-google');
     if (notaMedia !== null && notaMedia !== undefined) {
         contenedorNotaGoogle.style.display = 'block';
@@ -410,7 +404,6 @@ window.abrirModalBusqueda = (titulo, autor, portada, descripcion, notaMedia, num
     
     document.getElementById('modal-descripcion').innerText = descripcion;
 
-    // --- CONFIGURAR BOTÓN BIBLIOTECA MADRID ---
     const btnBiblioteca = document.getElementById('btn-buscar-biblioteca');
     const tituloCodificado = encodeURIComponent(titulo);
     
