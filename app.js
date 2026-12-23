@@ -23,6 +23,7 @@ let usuarioActual = null;
 let emojiActual = '';
 let libroSeleccionadoParaAnadir = null;
 let libroPendienteSeleccionado = null;
+let modoOrden = localStorage.getItem('modoOrdenBiblioteca') || 'reciente'; // 'reciente', 'anio', 'autor'
 
 // --- FUNCIONES DE LOS BUSCADORES ---
 window.toggleBotonLimpiar = (inputId, btnId) => {
@@ -103,12 +104,42 @@ async function iniciarApp() {
         librosGuardados = misLibros.filter(libro => libro.nota > 0);
         pendientesGuardados = misLibros.filter(libro => libro.nota === 0);
 
+        crearSelectorOrdenSiNoExiste();
         renderizarBiblioteca();
         renderizarPendientes();
     } else {
         setTimeout(iniciarApp, 500);
     }
 }
+
+// --- CREAR SELECTOR DE ORDEN DINÁMICAMENTE (sin tocar index.html) ---
+function crearSelectorOrdenSiNoExiste() {
+    if (document.getElementById('selector-orden-biblioteca')) return;
+    const contenedorLista = document.getElementById('lista-libros');
+    if (!contenedorLista || !contenedorLista.parentNode) return;
+
+    const div = document.createElement('div');
+    div.style.margin = '10px 0';
+    div.style.display = 'flex';
+    div.style.alignItems = 'center';
+    div.style.gap = '8px';
+    div.innerHTML = `
+        <label for="selector-orden-biblioteca" style="font-size: 14px; color: #555;">Ordenar por:</label>
+        <select id="selector-orden-biblioteca" onchange="window.cambiarOrdenBiblioteca(this.value)" style="padding: 6px; border-radius: 4px; border: 1px solid #ccc;">
+            <option value="reciente">📖 Último leído primero</option>
+            <option value="anio">📅 Por año</option>
+            <option value="autor">✍️ Por autor (A-Z)</option>
+        </select>
+    `;
+    contenedorLista.parentNode.insertBefore(div, contenedorLista);
+    document.getElementById('selector-orden-biblioteca').value = modoOrden;
+}
+
+window.cambiarOrdenBiblioteca = (nuevoModo) => {
+    modoOrden = nuevoModo;
+    localStorage.setItem('modoOrdenBiblioteca', nuevoModo);
+    renderizarBiblioteca();
+};
 
 // --- NAVEGACIÓN Y ESCÁNER ---
 window.cambiarPestana = (idSeccion) => {
@@ -326,6 +357,7 @@ window.pedirNotaYGuardar = async (datosCodificados) => {
         nota: datos.nota,
         mes: datos.mes,
         anio: datos.anio,
+        timestamp: Date.now(),
         fecha: new Date().toLocaleDateString('es-ES'),
         notaMediaGoogle: libro.notaMedia || null,
         votosGoogle: libro.numVotos || 0
@@ -350,6 +382,7 @@ window.añadirAPendientes = async (datosCodificados) => {
         portada: libro.portada,
         descripcion: libro.descripcion,
         nota: 0,
+        timestamp: Date.now(),
         fecha: new Date().toLocaleDateString('es-ES'),
         notaMediaGoogle: libro.notaMedia || null,
         votosGoogle: libro.numVotos || 0
@@ -363,13 +396,37 @@ window.añadirAPendientes = async (datosCodificados) => {
     }
 };
 
-// --- ORDENAR LEÍDOS: DEL MÁS RECIENTE AL MÁS ANTIGUO ---
+// --- ORDENAR LEÍDOS SEGÚN EL MODO ELEGIDO ---
 function ordenarLeidos(lista) {
     return [...lista].sort((a, b) => {
+        if (modoOrden === 'autor') {
+            const autorA = (a.autor || '').toLowerCase();
+            const autorB = (b.autor || '').toLowerCase();
+            if (autorA < autorB) return -1;
+            if (autorA > autorB) return 1;
+            // Si mismo autor, ordenar por fecha descendente
+            const anioA = a.anio || 0, anioB = b.anio || 0;
+            const mesA = a.mes || 0, mesB = b.mes || 0;
+            if (anioB !== anioA) return anioB - anioA;
+            return mesB - mesA;
+        }
+
+        if (modoOrden === 'anio') {
+            // Por año de lectura descendente, luego mes descendente
+            const anioA = a.anio || 0, anioB = b.anio || 0;
+            const mesA = a.mes || 0, mesB = b.mes || 0;
+            if (anioB !== anioA) return anioB - anioA;
+            if (mesB !== mesA) return mesB - mesA;
+            return (b.timestamp || 0) - (a.timestamp || 0);
+        }
+
+        // Por defecto: 'reciente' (último leído primero según fecha de lectura)
         const anioA = a.anio || 0, anioB = b.anio || 0;
         const mesA = a.mes || 0, mesB = b.mes || 0;
         if (anioB !== anioA) return anioB - anioA;
-        return mesB - mesA;
+        if (mesB !== mesA) return mesB - mesA;
+        // Si mismo año y mes, el que se guardó más recientemente primero
+        return (b.timestamp || 0) - (a.timestamp || 0);
     });
 }
 
@@ -666,7 +723,8 @@ window.moverAPendienteALeido = async () => {
         const exito = await actualizarLibroEnNube(libroPendienteSeleccionado.id, {
             nota: datos.nota,
             mes: datos.mes,
-            anio: datos.anio
+            anio: datos.anio,
+            timestamp: Date.now()
         });
 
         if (exito) {
