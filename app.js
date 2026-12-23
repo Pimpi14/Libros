@@ -23,7 +23,7 @@ let usuarioActual = null;
 let emojiActual = '';
 let libroSeleccionadoParaAnadir = null;
 let libroPendienteSeleccionado = null;
-let modoOrden = localStorage.getItem('modoOrdenBiblioteca') || 'reciente'; // 'reciente', 'anio', 'autor'
+let modoOrden = localStorage.getItem('modoOrdenBiblioteca') || 'reciente'; // 'reciente', 'anio', 'autor', 'puntuacion'
 
 // --- FUNCIONES DE LOS BUSCADORES ---
 window.toggleBotonLimpiar = (inputId, btnId) => {
@@ -112,7 +112,7 @@ async function iniciarApp() {
     }
 }
 
-// --- CREAR SELECTOR DE ORDEN DINÁMICAMENTE (sin tocar index.html) ---
+// --- CREAR SELECTOR DE ORDEN DINÁMICAMENTE ---
 function crearSelectorOrdenSiNoExiste() {
     if (document.getElementById('selector-orden-biblioteca')) return;
     const contenedorLista = document.getElementById('lista-libros');
@@ -129,6 +129,7 @@ function crearSelectorOrdenSiNoExiste() {
             <option value="reciente">📖 Último leído primero</option>
             <option value="anio">📅 Por año</option>
             <option value="autor">✍️ Por autor (A-Z)</option>
+            <option value="puntuacion">⭐ Por puntuación (mayor a menor)</option>
         </select>
     `;
     contenedorLista.parentNode.insertBefore(div, contenedorLista);
@@ -399,6 +400,17 @@ window.añadirAPendientes = async (datosCodificados) => {
 // --- ORDENAR LEÍDOS SEGÚN EL MODO ELEGIDO ---
 function ordenarLeidos(lista) {
     return [...lista].sort((a, b) => {
+        if (modoOrden === 'puntuacion') {
+            // De mayor a menor puntuación
+            if ((b.nota || 0) !== (a.nota || 0)) return (b.nota || 0) - (a.nota || 0);
+            // Si empatan en nota, el más reciente primero
+            const anioA = a.anio || 0, anioB = b.anio || 0;
+            const mesA = a.mes || 0, mesB = b.mes || 0;
+            if (anioB !== anioA) return anioB - anioA;
+            if (mesB !== mesA) return mesB - mesA;
+            return (b.timestamp || 0) - (a.timestamp || 0);
+        }
+
         if (modoOrden === 'autor') {
             const autorA = (a.autor || '').toLowerCase();
             const autorB = (b.autor || '').toLowerCase();
@@ -425,7 +437,6 @@ function ordenarLeidos(lista) {
         const mesA = a.mes || 0, mesB = b.mes || 0;
         if (anioB !== anioA) return anioB - anioA;
         if (mesB !== mesA) return mesB - mesA;
-        // Si mismo año y mes, el que se guardó más recientemente primero
         return (b.timestamp || 0) - (a.timestamp || 0);
     });
 }
