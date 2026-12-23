@@ -4,173 +4,245 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mi Biblioteca</title>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/html5-qrcode"></script>
-    <script type="module" src="app.js"></script>
-
     <style>
-        :root { --color-primario: #1A2B4C; --color-secundario: #D4AF37; --color-fondo: #F4F6F9; --color-tarjeta: #FFFFFF; --color-texto: #333333; --color-texto-suave: #666666; }
-        body { font-family: 'Roboto', sans-serif; padding: 20px; background-color: var(--color-fondo); margin: 0; color: var(--color-texto); }
-        h1, h2 { font-family: 'Playfair Display', serif; }
-        #pantalla-usuarios { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background: var(--color-fondo); position: fixed; top: 0; left: 0; width: 100%; z-index: 2000; }
-        #pantalla-usuarios h1 { color: var(--color-primario); font-size: 2.5rem; margin-bottom: 40px; }
-        .user-btn { padding: 15px 30px; margin: 10px; font-size: 20px; border-radius: 50px; border: 2px solid var(--color-primario); background: transparent; color: var(--color-primario); cursor: pointer; width: 260px; font-weight: 500; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-        .user-btn:hover { background: var(--color-primario); color: white; transform: translateY(-3px); box-shadow: 0 6px 12px rgba(26, 43, 76, 0.2); }
-        .user-btn span { font-size: 28px; }
-        .barra-usuario { display: flex; justify-content: space-between; align-items: center; background: var(--color-primario); color: white; padding: 15px 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        .barra-usuario span { font-weight: 500; font-size: 18px; letter-spacing: 0.5px; }
-        .btn-cambiar { background: transparent; color: var(--color-secundario); border: 1px solid var(--color-secundario); padding: 8px 15px; border-radius: 20px; cursor: pointer; font-weight: 500; transition: all 0.2s; }
-        .btn-cambiar:hover { background: var(--color-secundario); color: var(--color-primario); }
-        #app-principal { display: none; max-width: 800px; margin: 0 auto; }
-        .tabs { display: flex; justify-content: center; margin-bottom: 25px; gap: 10px; flex-wrap: wrap; }
-        .tab-btn { padding: 12px 25px; font-size: 16px; cursor: pointer; border: none; background: #E2E6EC; color: var(--color-texto-suave); border-radius: 25px; font-weight: 500; transition: all 0.3s; }
-        .tab-btn.active { background: var(--color-primario); color: white; box-shadow: 0 4px 8px rgba(26, 43, 76, 0.2); }
-        .seccion { display: none; animation: fadeIn 0.4s ease-in-out; }
-        .seccion.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        #reader { width: 100%; max-width: 400px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-        #estado { text-align: center; font-weight: 500; color: var(--color-texto-suave); margin-top: 15px; }
-        
-        .buscador-container { margin: 20px 0; display: flex; justify-content: center; gap: 10px; }
-        .input-wrapper { position: relative; width: 100%; max-width: 400px; display: flex; align-items: center; }
-        input[type="text"] { width: 100%; padding: 12px 40px 12px 20px; font-size: 16px; border: 1px solid #D1D5DB; border-radius: 25px; outline: none; transition: border 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.02); -webkit-appearance: none; }
-        input[type="text"]:focus { border-color: var(--color-primario); box-shadow: 0 2px 8px rgba(26, 43, 76, 0.1); }
-        .btn-limpiar { position: absolute; right: 15px; display: none; background: none; border: none; font-size: 20px; color: #999; cursor: pointer; padding: 0; line-height: 1; }
-        .btn-limpiar:hover { color: var(--color-primario); }
-        #btn-buscar { padding: 12px 25px; border-radius: 25px; border: none; background: var(--color-primario); color: white; cursor: pointer; font-size: 16px; font-weight: 500; transition: background 0.2s; }
-        #btn-buscar:hover { background: #121e36; }
-        
-        .libro { background: var(--color-tarjeta); padding: 20px; margin-bottom: 15px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); display: flex; align-items: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border-left: 4px solid transparent; }
-        .libro:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.08); border-left-color: var(--color-secundario); }
-        .portada { width: 60px; height: 90px; object-fit: cover; margin-right: 20px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
-        .info-libro { flex-grow: 1; }
-        .info-libro strong { font-size: 18px; color: var(--color-primario); display: block; margin-bottom: 5px; }
-        .info-libro small { font-size: 14px; color: var(--color-texto-suave); display: block; margin-bottom: 8px; }
-        .autor-link { color: var(--color-primario); text-decoration: underline; cursor: pointer; transition: color 0.2s; }
-        .autor-link:hover { color: var(--color-secundario); }
-        .btn-accion { background: none; border: none; font-size: 20px; cursor: pointer; padding: 10px; border-radius: 50%; margin-left: 10px; transition: background 0.2s; }
-        .btn-accion:hover { background-color: var(--color-fondo); }
-        .btn-borrar { color: #E74C3C; }
-        .btn-anadir { color: #27AE60; background: #E8F8F5; }
-        .btn-anadir:hover { background: #D1F2EB; }
-        .btn-pendiente { color: #F39C12; background: #FEF5E7; }
-        .btn-pendiente:hover { background: #FDEBD0; }
-        
-        .loading { text-align: center; color: var(--color-primario); font-weight: 500; padding: 20px; }
-        .error-msg { text-align: center; color: #E74C3C; font-weight: 500; margin: 10px 0; background: #FDEDEC; padding: 10px; border-radius: 8px; }
-        .fecha { font-size: 12px; color: #999; display: block; margin-top: 8px; }
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(26, 43, 76, 0.7); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(3px); }
-        .modal-content { background: var(--color-tarjeta); padding: 30px; border-radius: 16px; width: 90%; max-width: 550px; max-height: 85vh; overflow-y: auto; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
-        .cerrar-modal { position: absolute; top: 15px; right: 20px; font-size: 28px; cursor: pointer; background: none; border: none; color: #999; transition: color 0.2s; }
-        .cerrar-modal:hover { color: var(--color-primario); }
-        .modal-header { display: flex; gap: 25px; margin-bottom: 25px; align-items: flex-start; }
-        .modal-portada { width: 140px; height: 210px; object-fit: cover; border-radius: 8px; box-shadow: 0 6px 15px rgba(0,0,0,0.15); }
-        .modal-info h2 { margin: 0 0 10px 0; font-size: 24px; color: var(--color-primario); line-height: 1.2; }
-        .modal-info p { margin: 6px 0; color: var(--color-texto-suave); font-size: 15px; }
-        .modal-descripcion { line-height: 1.6; font-size: 15px; color: #444; text-align: justify; margin-top: 15px; }
-        .modal-nota { font-size: 18px; font-weight: bold; color: var(--color-primario); margin-top: 20px; display: inline-block; background: #F0F3F8; padding: 8px 15px; border-radius: 8px; border-left: 4px solid var(--color-secundario); }
-        
-        .btn-anadir-modal { background: var(--color-primario); color: white; border: none; padding: 10px 20px; border-radius: 25px; cursor: pointer; font-size: 16px; margin-top: 20px; font-weight: 500; transition: background 0.2s; width: 100%; }
-        .btn-anadir-modal:hover { background: #121e36; }
-
-        .btn-biblioteca {
-            background: #E8F8F5;
-            color: #1A2B4C;
-            border: 1px solid #27AE60;
-            padding: 10px 20px;
-            border-radius: 25px;
-            font-size: 16px;
-            font-weight: 500;
-            transition: background 0.2s;
-            width: 100%;
-            box-sizing: border-box;
-            margin-top: 10px;
-        }
-        .btn-biblioteca:hover {
-            background: #D1F2EB;
-        }
+        body { font-family: sans-serif; padding: 20px; background: #f0f0f0; }
+        #reader { width: 100%; max-width: 400px; margin: 0 auto; }
+        .libro { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: flex-start; }
+        .portada { width: 50px; height: 75px; object-fit: cover; margin-right: 10px; }
+        .contenido { display: flex; align-items: center; }
+        .buscador { margin-bottom: 15px; display: flex; gap: 8px; flex-wrap: wrap; }
+        .buscador input, .buscador select, .buscador button { padding: 8px; }
+        .fecha { font-size: 0.85em; color: #555; }
+        .btn-borrar { background: #e74c3c; color: white; border: none; border-radius: 4px; padding: 6px 10px; cursor: pointer; }
+        .filtro-anio { margin-bottom: 10px; }
+        .filtro-anio select { padding: 8px; }
     </style>
 </head>
 <body>
+    <h1>📚 Mis Lecturas</h1>
 
-    <div id="pantalla-usuarios">
-        <h1>¿Quién está leyendo?</h1>
-        <button class="user-btn" onclick="seleccionarUsuario('Manuel', '🐾')">Manuel <span>🐾</span></button>
-        <button class="user-btn" onclick="seleccionarUsuario('Manuela', '🐱')">Manuela <span>🐱</span></button>
-        <button class="user-btn" onclick="seleccionarUsuario('Patricia', '🐈')">Patricia <span>🐈</span></button>
+    <!-- Buscador por título o autor -->
+    <div class="buscador">
+        <input type="text" id="busqueda-input" placeholder="Título o autor..." style="flex:1; min-width:180px;">
+        <select id="busqueda-tipo">
+            <option value="title">Título</option>
+            <option value="author">Autor</option>
+        </select>
+        <button onclick="realizarBusqueda()">Buscar</button>
     </div>
 
-    <div id="app-principal">
-        <div class="barra-usuario">
-            <span id="nombre-usuario-actual">Cargando...</span>
-            <button class="btn-cambiar" onclick="cerrarSesion()">Cambiar usuario</button>
-        </div>
+    <!-- Escáner de código de barras -->
+    <div id="reader"></div>
+    <p id="estado">Apunta la cámara al código de barras del libro...</p>
 
-        <div class="tabs">
-            <button class="tab-btn active" onclick="cambiarPestana('mi-biblioteca')">📖 Leídos</button>
-            <button class="tab-btn" onclick="cambiarPestana('mis-pendientes')">⏳ Pendientes</button>
-            <button class="tab-btn" onclick="cambiarPestana('buscar-internet')">🌐 Buscar en Internet</button>
-        </div>
-
-        <div id="mi-biblioteca" class="seccion active">
-            <div class="buscador-container">
-                <div class="input-wrapper">
-                    <input type="text" id="buscador-local" placeholder="🔍 Filtrar mis libros leídos..." oninput="filtrarBiblioteca(); toggleBotonLimpiar('buscador-local', 'limpiar-local')">
-                    <button id="limpiar-local" class="btn-limpiar" onclick="limpiarBuscador('buscador-local', 'limpiar-local'); filtrarBiblioteca();">×</button>
-                </div>
-            </div>
-            <div id="lista-libros"><p style="text-align:center;">Cargando biblioteca...</p></div>
-        </div>
-
-        <div id="mis-pendientes" class="seccion">
-            <div class="buscador-container">
-                <div class="input-wrapper">
-                    <input type="text" id="buscador-pendientes" placeholder="🔍 Filtrar mis pendientes..." oninput="filtrarPendientes(); toggleBotonLimpiar('buscador-pendientes', 'limpiar-pendientes')">
-                    <button id="limpiar-pendientes" class="btn-limpiar" onclick="limpiarBuscador('buscador-pendientes', 'limpiar-pendientes'); filtrarPendientes();">×</button>
-                </div>
-            </div>
-            <div id="lista-pendientes"><p style="text-align:center;">Cargando pendientes...</p></div>
-        </div>
-
-        <div id="buscar-internet" class="seccion">
-            <div class="buscador-container">
-                <div class="input-wrapper">
-                    <input type="text" id="buscador-api" placeholder="Título, autor o ISBN..." onkeypress="if(event.key === 'Enter') buscarEnGoogleBooks()" oninput="toggleBotonLimpiar('buscador-api', 'limpiar-api')">
-                    <button id="limpiar-api" class="btn-limpiar" onclick="limpiarBuscador('buscador-api', 'limpiar-api')">×</button>
-                </div>
-                <button id="btn-buscar" onclick="buscarEnGoogleBooks()">Buscar</button>
-            </div>
-            <div id="resultados-api"></div>
-            <h3 style="text-align: center; margin-top: 40px; color: var(--color-primario); font-family: 'Playfair Display', serif;">O escanea el código de barras</h3>
-            <div id="reader"></div>
-            <p id="estado">Apunta la cámara al código de barras del libro...</p>
-        </div>
+    <!-- Filtro por año -->
+    <div class="filtro-anio">
+        <label>Filtrar por año: </label>
+        <select id="filtro-anio" onchange="renderizarLista()">
+            <option value="">Todos</option>
+        </select>
     </div>
 
-    <div id="modal-libro" class="modal-overlay" onclick="cerrarModal(event)">
-        <div class="modal-content" onclick="event.stopPropagation()">
-            <button class="cerrar-modal" onclick="cerrarModalDirecto()">×</button>
-            <div class="modal-header">
-                <img id="modal-portada" class="modal-portada" src="" alt="Portada" onerror="this.src='https://via.placeholder.com/140x210?text=Sin+Portada'">
-                <div class="modal-info">
-                    <h2 id="modal-titulo"></h2>
-                    <p><strong>Autor:</strong> <span id="modal-autor"></span></p>
-                    <p id="modal-fecha-container"><strong>Añadido:</strong> <span id="modal-fecha"></span></p>
-                    <span id="modal-nota" class="modal-nota"></span>
-                    <div id="modal-nota-google" style="display: none; font-size: 14px; color: #D4AF37; margin-top: 10px; font-weight: 500;"></div>
-                </div>
-            </div>
-            <h3 style="color: var(--color-primario); border-bottom: 2px solid var(--color-secundario); padding-bottom: 5px; display: inline-block;">Sinopsis</h3>
-            <p id="modal-descripcion" class="modal-descripcion"></p>
-            
-            <button id="btn-anadir-desde-modal" class="btn-anadir-modal" style="display:none;" onclick="anadirDesdeModal()">➕ Añadir a mi biblioteca</button>
-            <button id="btn-pendiente-desde-modal" class="btn-biblioteca" style="display:none; background:#FEF5E7; color:#F39C12; border-color:#F39C12;" onclick="anadirPendienteDesdeModal()">⏳ Añadir a pendientes</button>
-            <button id="btn-mover-a-leidos" class="btn-anadir-modal" style="display:none; margin-top: 10px; background-color: #27AE60;" onclick="moverAPendienteALeido()">✅ Marcar como leído (poner nota)</button>
-            
-            <a id="btn-buscar-biblioteca" href="#" target="_blank" class="btn-biblioteca" style="display: none; text-decoration: none; text-align: center;">
-                🏛️ Comprobar en Bibliotecas de Madrid
-            </a>
-        </div>
-    </div>
+    <!-- Lista de libros guardados -->
+    <div id="lista-libros"></div>
+
+    <script>
+        const API_KEY = ''; // Opcional
+        let html5QrCode;
+        const librosGuardados = JSON.parse(localStorage.getItem('misLibros')) || [];
+
+        // ===== 1. ESCÁNER =====
+        function iniciarEscaner() {
+            html5QrCode = new Html5Qrcode("reader");
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 250, height: 150 } },
+                (textoDecodificado) => {
+                    html5QrCode.stop();
+                    document.getElementById('estado').innerText = "Buscando libro...";
+                    buscarPorISBN(textoDecodificado);
+                }
+            ).catch(err => {
+                document.getElementById('estado').innerText = "Error al acceder a la cámara: " + err;
+            });
+        }
+
+        async function buscarPorISBN(isbn) {
+            try {
+                let url = `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`;
+                if (API_KEY) url += `&key=${API_KEY}`;
+                const respuesta = await fetch(url);
+                const datos = await respuesta.json();
+
+                if (!datos.items || datos.totalItems === 0) {
+                    document.getElementById('estado').innerText = "Libro no encontrado por ISBN.";
+                    return;
+                }
+                pedirDatosYGuardar(datos.items[0].volumeInfo);
+            } catch (error) {
+                document.getElementById('estado').innerText = "Error de conexión.";
+            }
+        }
+
+        // ===== 2. BUSCADOR POR TÍTULO / AUTOR =====
+        async function realizarBusqueda() {
+            const query = document.getElementById('busqueda-input').value.trim();
+            const tipo = document.getElementById('busqueda-tipo').value;
+            if (!query) return;
+
+            document.getElementById('estado').innerText = "Buscando...";
+
+            let q;
+            if (tipo === 'title') q = `intitle:${encodeURIComponent(query)}`;
+            else q = `inauthor:${encodeURIComponent(query)}`;
+
+            let url = `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=10`;
+            if (API_KEY) url += `&key=${API_KEY}`;
+
+            try {
+                const respuesta = await fetch(url);
+                const datos = await respuesta.json();
+                if (!datos.items || datos.items.length === 0) {
+                    document.getElementById('estado').innerText = "No se encontraron libros.";
+                    return;
+                }
+                mostrarResultadosBusqueda(datos.items);
+            } catch (error) {
+                document.getElementById('estado').innerText = "Error de conexión.";
+            }
+        }
+
+        function mostrarResultadosBusqueda(items) {
+            const contenedor = document.getElementById('lista-libros');
+            contenedor.innerHTML = '<h3>Resultados (haz clic para guardar)</h3>';
+            items.forEach(item => {
+                const info = item.volumeInfo;
+                const titulo = info.title || "Sin título";
+                const autor = info.authors ? info.authors.join(', ') : "Autor desconocido";
+                const portada = info.imageLinks ? info.imageLinks.thumbnail : '';
+
+                const div = document.createElement('div');
+                div.className = 'libro';
+                div.style.cursor = 'pointer';
+                div.innerHTML = `
+                    <div class="contenido">
+                        <img src="${portada}" class="portada" onerror="this.style.display='none'">
+                        <div>
+                            <strong>${titulo}</strong><br>
+                            <small>${autor}</small>
+                        </div>
+                    </div>`;
+                div.onclick = () => pedirDatosYGuardar(info);
+                contenedor.appendChild(div);
+            });
+        }
+
+        // ===== 3. PEDIR NOTA + MES/AÑO Y GUARDAR =====
+        function pedirDatosYGuardar(info) {
+            const titulo = info.title || "Sin título";
+            const autor = info.authors ? info.authors.join(', ') : "Autor desconocido";
+            const portada = info.imageLinks ? info.imageLinks.thumbnail : '';
+
+            const nota = prompt(`"${titulo}"\n¿Qué puntuación le das del 0 al 10?`);
+            if (nota === null || nota < 0 || nota > 10 || isNaN(nota)) {
+                document.getElementById('estado').innerText = "Puntuación cancelada o inválida.";
+                return;
+            }
+
+            const ahora = new Date();
+            const mesDef = ahora.getMonth() + 1;
+            const anioDef = ahora.getFullYear();
+
+            const mes = prompt(`¿En qué MES lo leíste? (1-12)`, mesDef);
+            if (mes === null) return;
+            const anio = prompt(`¿En qué AÑO lo leíste?`, anioDef);
+            if (anio === null) return;
+
+            const mesNum = parseInt(mes, 10);
+            const anioNum = parseInt(anio, 10);
+            if (isNaN(mesNum) || mesNum < 1 || mesNum > 12 || isNaN(anioNum)) {
+                document.getElementById('estado').innerText = "Fecha inválida.";
+                return;
+            }
+
+            const nuevoLibro = {
+                isbn: info.industryIdentifiers ? info.industryIdentifiers[0].identifier : 'N/A',
+                titulo: titulo,
+                autor: autor,
+                portada: portada,
+                nota: parseFloat(nota),
+                mes: mesNum,
+                anio: anioNum
+            };
+
+            librosGuardados.push(nuevoLibro);
+            localStorage.setItem('misLibros', JSON.stringify(librosGuardados));
+            actualizarFiltroAnios();
+            renderizarLista();
+            document.getElementById('estado').innerText = "¡Libro guardado!";
+        }
+
+        // ===== 4. ACTUALIZAR SELECT DE FILTRO POR AÑO =====
+        function actualizarFiltroAnios() {
+            const select = document.getElementById('filtro-anio');
+            const valorActual = select.value;
+            const anios = [...new Set(librosGuardados.map(l => l.anio).filter(a => a))].sort((a, b) => b - a);
+            select.innerHTML = '<option value="">Todos</option>';
+            anios.forEach(a => {
+                const opt = document.createElement('option');
+                opt.value = a;
+                opt.textContent = a;
+                select.appendChild(opt);
+            });
+            select.value = valorActual;
+        }
+
+        // ===== 5. BORRAR LIBRO =====
+        function borrarLibro(index) {
+            if (!confirm("¿Seguro que quieres borrar este libro?")) return;
+            librosGuardados.splice(index, 1);
+            localStorage.setItem('misLibros', JSON.stringify(librosGuardados));
+            actualizarFiltroAnios();
+            renderizarLista();
+        }
+
+        // ===== 6. ORDENAR Y RENDERIZAR =====
+        function renderizarLista() {
+            const contenedor = document.getElementById('lista-libros');
+            const filtro = document.getElementById('filtro-anio').value;
+            contenedor.innerHTML = '<h3>Mis libros leídos (del más reciente al más antiguo)</h3>';
+
+            let ordenados = [...librosGuardados].sort((a, b) => {
+                if (b.anio !== a.anio) return b.anio - a.anio;
+                return b.mes - a.mes;
+            });
+
+            if (filtro) ordenados = ordenados.filter(l => String(l.anio) === filtro);
+
+            ordenados.forEach(libro => {
+                const indexReal = librosGuardados.indexOf(libro);
+                const div = document.createElement('div');
+                div.className = 'libro';
+                div.innerHTML = `
+                    <div class="contenido">
+                        <img src="${libro.portada}" class="portada" onerror="this.style.display='none'">
+                        <div>
+                            <strong>${libro.titulo}</strong><br>
+                            <small>${libro.autor}</small><br>
+                            <span>Nota: ${libro.nota}/10</span><br>
+                            <span class="fecha">Leído: ${libro.mes}/${libro.anio}</span>
+                        </div>
+                    </div>
+                    <button class="btn-borrar" onclick="borrarLibro(${indexReal})">🗑️</button>`;
+                contenedor.appendChild(div);
+            });
+        }
+
+        // ===== ARRANQUE =====
+        actualizarFiltroAnios();
+        renderizarLista();
+        iniciarEscaner();
+    </script>
 </body>
 </html>
